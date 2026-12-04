@@ -1,4 +1,4 @@
-"""Builds a prep's data.json from its raw files and the summaries of the current manager feedback, the other feedback, the previous feedback, the notes and Slack: the one model its report reads, every item and every fact worked out from them, once.
+"""Builds a prep's data.json from its raw files and the summaries of the current manager feedback, the other feedback, the previous feedback, the self-reflection, the notes and Slack: the one model its report reads, every item and every fact worked out from them, once.
 
 The report and its charts read these facts and never work them out again,
 and the final check rebuilds the file from the same files and works the
@@ -27,7 +27,7 @@ SEARCH_URLS = {"jira": ("created", "resolved",
 def build_data(prep):
     """Build the prep `prep`'s data.json from its raw files and the summaries
     of the current manager feedback, the other feedback, the previous feedback, the
-    notes and Slack; returns its path. Exits, writing
+    self-reflection, the notes and Slack; returns its path. Exits, writing
     nothing, when a raw file is missing or breaks a rule, or a summary is
     missing."""
     person = read_json(os.path.join(prep_dir(prep), PERSON))
@@ -36,15 +36,14 @@ def build_data(prep):
         raise SystemExit("; ".join(problems))
     summaries = read_summaries(prep)
     if missing := [name for name, summary in summaries.items() if summary is None]:
-        raise SystemExit(f"{', '.join(SUMMARY_FILES[name] for name in missing)} missing: record the manager's "
-                         "feedback, the other feedback and the previous feedback and read the notes and Slack "
-                         "first")
+        raise SystemExit(f"{', '.join(SUMMARY_FILES[name] for name in missing)} missing: record them first, "
+                         "in steps 3 and 4")
     return write_prep_file(prep, DATA, build(raws, person, summaries, company_names(VALUES)))
 
 
 def read_summaries(prep):
-    """The summaries the report's observations and step change are built from, in the prep `prep`, by SUMMARY_FILES' names, each None while it is
-    missing."""
+    """The summaries recorded for the prep `prep`, by SUMMARY_FILES' names,
+    each None while it is missing."""
     folder = prep_dir(prep)
     return {name: read_json(os.path.join(folder, file)) if os.path.exists(os.path.join(folder, file)) else None
             for name, file in SUMMARY_FILES.items()}
@@ -457,7 +456,8 @@ def epic_search_urls(raw):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Build the prep's data.json, the model its report reads, from the raw files fetched from Jira, GitHub and Notion and "
-        "the summaries of the current manager feedback, the other feedback, the previous feedback, the notes and Slack.",
+        "the summaries of the current manager feedback, the other feedback, the previous feedback, the self-reflection, the notes and "
+        "Slack.",
         epilog="Prints one line of JSON: data, data.json's path. Needs no network: run it again to rebuild it.")
     parser.add_argument("--prep", required=True,
                         help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")

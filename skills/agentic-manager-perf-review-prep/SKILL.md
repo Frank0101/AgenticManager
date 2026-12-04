@@ -21,6 +21,7 @@ perf-review-preps/
     ├── manager_feedback.json         set_summary.py writes (the current manager feedback, summarised)
     ├── other_feedback.json           set_summary.py writes (the period's other feedback, summarised)
     ├── previous_feedback.json        set_summary.py writes (the previous feedback, summarised)
+    ├── self_feedback.json            set_summary.py writes (the person's self-reflection, summarised)
     ├── notes.json                    read_notes.py writes (what the manager's notes say)
     ├── slack.json                    read_slack.py writes (what the person's Slack messages show)
     ├── data.json                     prepare_report.py writes (the model the report reads)
@@ -90,13 +91,14 @@ Who the person is in GitHub, Notion, Slack and the vault is the manager's to con
 
 ## 3. Hear the manager's feedback
 
-Run `python3 ${CLAUDE_SKILL_DIR}/scripts/rules.py` once, here, for all three feedbacks (see [Summaries](#summaries)). Then take them in this order, each asked in a message with no other question in it, `<person>` being the person's name, `<period>` the period as step 1 showed it and `<first day>` its first day. End each question with: "Paste it, give me a path or a link to it, or sum up its main points. Say \"none\" if there isn't any."
+Run `python3 ${CLAUDE_SKILL_DIR}/scripts/rules.py` once, here, for all four feedbacks (see [Summaries](#summaries)). Then take them in this order, each asked in a message with no other question in it, `<person>` being the person's name, `<period>` the period as step 1 showed it and `<first day>` its first day. End each question with: "Paste it, give me a path or a link to it, or sum up its main points. Say \"none\" if there isn't any or you don't have it yet: you can add it later."
 
 | Feedback                 | Ask                                                                                                                                                                                                                                                                                                                           | `--of`     |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | Current manager feedback | > What is your current manager feedback on `<person>` for `<period>`, such as the notes of your 1:1s or your mid-period reflection? Cover what's going well or exceeding, what to improve or stretch, including what you want to see next, any support they need and any context, such as a long absence or a change of role. | `manager`  |
 | Other feedback           | > Do you have other feedback on `<person>` given in `<period>`, such as their OKRs, feedback from other people, or kudos and recognition they received?                                                                                                                                                                       | `other`    |
 | Previous feedback        | > Do you have `<person>`'s previous feedback, before `<first day>`? It is usually the previous official feedback: the mid-year review for an end-of-year review, or last year's end-of-year review for a mid-year one.                                                                                                        | `previous` |
+| Self-reflection          | > Do you have `<person>`'s self-reflection on `<period>`?                                                                                                                                                                                                                                                                     | `self`     |
 
 ## 4. Gather more feedback from the manager's notes and Slack
 
@@ -134,13 +136,12 @@ Before each change the manager asks for, run `python3 ${CLAUDE_SKILL_DIR}/script
 Make each change where the report's text comes from, in a feedback of step 3 or in the notes, never in what the skill writes from them: the notes' summary, what step 6 writes and the report; then run again only the steps that follow and tell the manager as in step 8:
 
 - **The manager has updated their notes.** Read them again up to today with `python3 ${CLAUDE_SKILL_DIR}/scripts/read_notes.py start --prep <prep> --until-today`, hand out its task as in step 4, then run steps 6 and 7.
-- **The manager brings the person's self-reflection.** Compare it with what the report already holds and propose to the manager, in one message, what it adds, such as work or figures the report lacks or points to improve that the person names themselves. What the manager keeps is recorded as the next case says.
-- **The manager wants to change a feedback of step 3**, adding to it, cutting it or replacing part or all of it. Something they tell you in chat, such as a note of their own or what they keep of the person's self-reflection, goes into the current manager feedback, and feedback from someone else into the other feedback. Update its summary as [Summaries](#summaries) says, record it whole again with `python3 ${CLAUDE_SKILL_DIR}/scripts/set_summary.py --prep <prep> --of <manager|other|previous>`, then run steps 6 and 7.
+- **The manager brings or changes a feedback of step 3**, such as the person's self-reflection or late feedback from someone else that they didn't have then, or adding to one, cutting it or replacing part or all of it. Something they tell you in chat, such as a note of their own, goes into the current manager feedback, feedback from someone else into the other feedback, and the person's own reflection into the self-reflection. Update its summary as [Summaries](#summaries) says, record it whole again with `python3 ${CLAUDE_SKILL_DIR}/scripts/set_summary.py --prep <prep> --of <manager|other|previous|self>`, then run steps 6 and 7.
 
 ## Summaries
 
-What the manager tells you in step 3 is one text per feedback, recorded as one summary, all three the same way, as `rules.py` says.
+What the manager tells you in step 3 is one text per feedback, recorded as one summary, all four the same way, as `rules.py` says.
 
-Once the manager answers, summarise what they gave, without showing them the summary. If something isn't clear, such as a word you can't read for sure or a document you couldn't open, ask them about it, all in one message, and wait for their answer. Then record it with `python3 ${CLAUDE_SKILL_DIR}/scripts/set_summary.py --prep <prep> --of <manager|other|previous>`, tell them in one line that it's recorded, with a Markdown link to the `path` the script printed, and go on to the next question: that line can open its message.
+Once the manager answers, summarise what they gave, without showing them the summary. If something isn't clear, such as a word you can't read for sure or a document you couldn't open, ask them about it, all in one message, and wait for their answer. Then record it with `python3 ${CLAUDE_SKILL_DIR}/scripts/set_summary.py --prep <prep> --of <manager|other|previous|self>`, tell them in one line that it's recorded, with a Markdown link to the `path` the script printed, and go on to the next question: that line can open its message.
 
-Each part is a list of points, written as `rules` says. Keep what the text says about the person and their work, add nothing it doesn't, and put each in the part it belongs to; leave a part empty when the text says nothing of it, and all three when it says nothing of the person. When `rules` would keep a judgement of the person's character as the text puts it, ask the manager first what was observed.
+Each part is a list of points, written as `rules` says. Keep what the text says about the person and their work, add nothing it doesn't, and put each in the part it belongs to; leave a part empty when the text says nothing of it, and all three when it says nothing of the person or the manager doesn't have it yet. When `rules` would keep a judgement of the person's character as the text puts it, ask the manager first what was observed.

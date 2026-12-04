@@ -226,7 +226,8 @@ class ScriptsTest(unittest.TestCase):
                          {**jira, **CONFIRMED})
         self.assertEqual({key: value for key, value in self.run_ok(RULES_SCRIPT).items()
                           if key == "values"}, {"values": VALUES})
-        for kind, recorded in [("manager", MANAGER_FEEDBACK), ("other", FEEDBACK), ("previous", FEEDBACK)]:
+        for kind, recorded in [("manager", MANAGER_FEEDBACK), ("other", FEEDBACK), ("previous", FEEDBACK),
+                               ("self", FEEDBACK)]:
             with open(self.run_ok(SUMMARY_SCRIPT, "--prep", prep, "--of", kind, stdin=json.dumps(recorded))["path"],
                       encoding="utf-8") as f:
                 self.assertEqual(json.load(f), recorded)
@@ -385,11 +386,7 @@ class ScriptsTest(unittest.TestCase):
                   "--prep", "Jane-Doe_26-01-01"], 1, "run init_prep.py first"),
                  ("identities that aren't JSON", IDENTITIES_SCRIPT, ["--prep", "Jane-Doe_26-01-01"], 1,
                   "the input isn't JSON"),
-                 ("a current manager feedback that isn't JSON", SUMMARY_SCRIPT, ["--prep", "Jane-Doe_26-01-01", "--of", "manager"], 1,
-                  "the input isn't JSON"),
-                 ("an other feedback that isn't JSON", SUMMARY_SCRIPT, ["--prep", "Jane-Doe_26-01-01", "--of", "other"], 1,
-                  "the input isn't JSON"),
-                 ("a previous feedback that isn't JSON", SUMMARY_SCRIPT, ["--prep", "Jane-Doe_26-01-01", "--of", "previous"], 1,
+                 ("a feedback that isn't JSON", SUMMARY_SCRIPT, ["--prep", "Jane-Doe_26-01-01", "--of", "self"], 1,
                   "the input isn't JSON"),
                  ("a notes reading for no prep", NOTES_SCRIPT, ["start", "--prep", "Jane-Doe_26-01-01"], 1,
                   "run init_prep.py first"),

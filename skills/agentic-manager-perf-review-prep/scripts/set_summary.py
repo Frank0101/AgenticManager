@@ -1,6 +1,6 @@
-"""Records a summary of what the manager gives: the current manager feedback on a prep's person, the other feedback given in the period, or the previous feedback.
+"""Records a summary of what the manager gives: the current manager feedback on a prep's person, the other feedback given in the period, the previous feedback or the person's self-reflection.
 
-One script serves the three, as they are recorded the same way and differ
+One script serves the four, as they are recorded the same way and differ
 only in their file. The agent writes the summary as JSON on stdin, a quoted
 here-document, so nothing in it needs escaping. A point's values must be the
 company's, as rules.py prints them. It is checked before anything is
@@ -16,7 +16,8 @@ from common import (FEEDBACK_FILES, SUMMARY_HELP, VALUES, company_names, feedbac
 # What each kind is of, as the manager gives it.
 KINDS = {"manager": "the current manager feedback on the person",
          "other": "the other feedback given in the period",
-         "previous": "the previous feedback, usually the previous official feedback"}
+         "previous": "the previous feedback, usually the previous official feedback",
+         "self": "the person's self-reflection on the period"}
 INPUT = """\
 the text summarised in its parts, such as:
 
@@ -31,7 +32,7 @@ the text summarised in its parts, such as:
 """ + SUMMARY_HELP + """
 
 Each part is a list of points, [] when the text says nothing of it, all three
-when it says nothing of the person.
+when it says nothing of the person or isn't there yet.
 
 Prints one line of JSON: path, the file written."""
 

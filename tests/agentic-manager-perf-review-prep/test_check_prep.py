@@ -44,6 +44,8 @@ class CheckTest(unittest.TestCase):
                   None, "missing other_feedback.json"),
                  ("no previous feedback", {"previous": None},
                   None, "missing previous_feedback.json"),
+                 ("no self-reflection", {"self_feedback": None},
+                  None, "missing self_feedback.json"),
                  ("no notes", {"notes": None}, None, "missing notes.json"),
                  ("no Slack summary", {"slack": None},
                   None, "missing slack.json"),

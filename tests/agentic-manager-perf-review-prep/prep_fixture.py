@@ -36,6 +36,9 @@ PREVIOUS_FEEDBACK = {"going_well": [{"point": "Delivered the billing migration o
                      "to_improve": [{"point": "Could lead a design review alone", "values": ["Teamwork"]},
                                     {"point": "Flagged delays only when asked", "values": ["Ownership"]}],
                      "context": []}
+# The person's self-reflection, which the report doesn't show yet.
+SELF_FEEDBACK = {"going_well": [{"point": "Jane says she grew into leading the migration", "values": ["Ownership"]}],
+                 "to_improve": [], "context": []}
 NOTES = {"going_well": [{"point": "Presented the migration to the wider team", "values": ["Teamwork", "Ownership"],
                          "evidence": [{"date": "2026-09-02", "link": "/vault/journals/2026_09_02.md"}]}],
          "to_improve": [{"point": "Didn't flag delays until asked, many times", "values": ["Ownership"],
@@ -249,7 +252,7 @@ VALUE_NAMES = [value["value"] for value in VALUES]
 REPORT_FOLDER = "/vault/.out/perf-review-preps/Jane-Doe_26-11-10"
 # The summaries data.json is built from, by their name.
 SUMMARIES = {"manager": MANAGER_FEEDBACK, "other": OTHER_FEEDBACK, "previous": PREVIOUS_FEEDBACK,
-             "notes": NOTES, "slack": SLACK}
+             "self": SELF_FEEDBACK, "notes": NOTES, "slack": SLACK}
 # The agent's summaries of the three tables and its step change, and the
 # briefs it writes them from, worked out by hand from DATA: the work's main
 # focus, and each table's points in its order, with the values each names, its
@@ -375,12 +378,12 @@ WORK_IMPACT_BRIEF = {"person": "Jane Doe",
 
 
 def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
-               other=OTHER_FEEDBACK, previous=PREVIOUS_FEEDBACK, notes=NOTES, data=DATA, slack=SLACK, raw_work=WORK_RAW,
+               other=OTHER_FEEDBACK, previous=PREVIOUS_FEEDBACK, self_feedback=SELF_FEEDBACK, notes=NOTES, data=DATA, slack=SLACK, raw_work=WORK_RAW,
                observations_brief=OBSERVATIONS_BRIEF, observations_content=OBSERVATIONS_CONTENT, step_change_brief=STEP_CHANGE_BRIEF, step_change_content=STEP_CHANGE_CONTENT,
                work_impact_brief=WORK_IMPACT_BRIEF, work_impact_content=WORK_IMPACT_CONTENT,
                earlier_work_brief=EARLIER_WORK_BRIEF, earlier_work_content=EARLIER_WORK_CONTENT, report=True):
     """Writes the prep `prep` in the output folder `folder`, holding `person`,
-    `manager`, `other`, `previous`, `notes`, `data`, `slack`, `observations_brief`,
+    `manager`, `other`, `previous`, `self_feedback`, `notes`, `data`, `slack`, `observations_brief`,
     `observations_content`, `step_change_brief`, `step_change_content`, `work_impact_brief`,
     `work_impact_content`, `earlier_work_brief` and `earlier_work_content`, each left out when None, the _raw folder, with
     `raw_work`, each source's raw file, unless None, and, with `report` and
@@ -397,7 +400,8 @@ def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
     for name, value in (("person.json", person),
                         ("manager_feedback.json",
                          manager), ("other_feedback.json", other),
-                        ("previous_feedback.json", previous), ("notes.json", notes),
+                        ("previous_feedback.json", previous), ("self_feedback.json", self_feedback),
+                        ("notes.json", notes),
                         ("data.json", data), ("slack.json",
                                               slack), ("observations_brief.json", observations_brief),
                         ("observations_content.json", observations_content), ("step_change_brief.json",

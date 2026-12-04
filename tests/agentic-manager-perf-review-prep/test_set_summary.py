@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
                 os.path.basename(TEST_DIR), "scripts"))
 import set_summary  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import MANAGER_FEEDBACK, OTHER_FEEDBACK, PREVIOUS_FEEDBACK, PREP, temp_output, write_prep  # noqa: E402
+from prep_fixture import MANAGER_FEEDBACK, OTHER_FEEDBACK, PREVIOUS_FEEDBACK, PREP, SELF_FEEDBACK, temp_output, write_prep  # noqa: E402
 
 
 class SetSummaryTest(unittest.TestCase):
@@ -30,12 +30,13 @@ class SetSummaryTest(unittest.TestCase):
             return json.load(f)
 
     def test_writes_each_kind_as_given_and_a_correction_replaces_it(self):
-        # Each kind to its own file, the three the same way, and a correction
+        # Each kind to its own file, the four the same way, and a correction
         # replaces it whole, even with no points at all.
         empty = {"going_well": [], "to_improve": [], "context": []}
         cases = [("manager", "manager_feedback.json", MANAGER_FEEDBACK),
                  ("other", "other_feedback.json", OTHER_FEEDBACK),
-                 ("previous", "previous_feedback.json", PREVIOUS_FEEDBACK)]
+                 ("previous", "previous_feedback.json", PREVIOUS_FEEDBACK),
+                 ("self", "self_feedback.json", SELF_FEEDBACK)]
         for kind, name, value in cases:
             with self.subTest(kind):
                 self.assertEqual(set_summary.set_summary(

@@ -2,7 +2,7 @@
 files it holds, how to find a prep's folder, the person a prep is for, the
 review's period and its days and months, who the person is in each source,
 the parts every summary has, the current manager feedback, the period's other
-feedback, the previous feedback, the manager's notes, the person's work in Jira, GitHub and
+feedback, the previous feedback, the self-reflection, the manager's notes, the person's work in Jira, GitHub and
 Notion, their Slack messages, and the report's constants and how it writes a
 figure. The rules of each file are one function, applied when it is written
 and by the final check, so the two can't differ. Scripts import the shared
@@ -68,8 +68,8 @@ ACCOUNT = ("id", "name")
 SOURCES = {JIRA_SOURCE: ("id", "name", "email"), "github-cli": ACCOUNT, "notion-mcp": ACCOUNT,
            "slack-mcp": ACCOUNT, "logseq-fs": ("links",)}
 LIST_FIELDS = {"links"}
-# Every summary the skill records, of the current manager feedback, the other and
-# the previous feedback, the notes or Slack, has the same parts, so each reads, and is
+# Every summary the skill records, of the current manager feedback, the other
+# and the previous feedback, the self-reflection, the notes or Slack, has the same parts, so each reads, and is
 # compared with the evidence, the same way: each a list of points in the agent's words, a part
 # with nothing to say left empty. A point is a sentence; only one far longer
 # is refused, as a length is room, not a quota. A point that is good also names
@@ -110,18 +110,20 @@ SUMMARY_HELP = "\n".join(
 # same parts the same way, so only its file tells them apart: their current
 # feedback on the person; the other feedback the person got
 # in the period, such as 1:1s, OKRs or kudos, read with judgment, never
-# tracked as commitments; and the previous feedback, usually the previous
-# official review, which the period is compared with. A text may say nothing
-# of the person, so a summary may have no points.
+# tracked as commitments; the previous feedback, usually the previous
+# official review, which the period is compared with; and the person's
+# self-reflection on the period. A text may say nothing of the person, or not
+# be there yet, so a summary may have no points.
 MANAGER_FEEDBACK = "manager_feedback.json"
 OTHER_FEEDBACK = "other_feedback.json"
 PREVIOUS_FEEDBACK = "previous_feedback.json"
-FEEDBACK_FILES = {"manager": MANAGER_FEEDBACK,
-                  "other": OTHER_FEEDBACK, "previous": PREVIOUS_FEEDBACK}
+SELF_FEEDBACK = "self_feedback.json"
+FEEDBACK_FILES = {"manager": MANAGER_FEEDBACK, "other": OTHER_FEEDBACK,
+                  "previous": PREVIOUS_FEEDBACK, "self": SELF_FEEDBACK}
 # What each is called, as the manager is asked for it, in the report and in
 # every problem.
 FEEDBACK_NAMES = {"manager": "current manager feedback",
-                  "other": "other feedback", "previous": "previous feedback"}
+                  "other": "other feedback", "previous": "previous feedback", "self": "self-reflection"}
 # The manager's own notes on the person in their vault: from the journals of
 # the days notes_days() gives, what they noticed, each point with the days it was seen on and
 # the notes' files, a pattern one point with all of them; from the person's
@@ -221,9 +223,8 @@ OBSERVATION_SOURCES = {"manager": "Manager feedback", "other": "Other feedback",
                        "notes": "Manager's notes", "slack": "Slack"}
 REFERENCE_NAMES = {"notes": "Journal", "slack": "Slack"}
 PAGE_REFERENCE = "Page"
-# The summaries recorded for a prep, by name: the three feedbacks, the previous
-# one being what the period is compared with, and those the observations'
-# points come from.
+# The summaries recorded for a prep, by name: the four feedbacks and the
+# notes' and Slack's summaries.
 SUMMARY_FILES = {**FEEDBACK_FILES, "notes": NOTES, "slack": SLACK}
 # Every point of the period and of the previous feedback has an id, by its
 # part and its place in the table's order, the previous feedback's prefixed,
@@ -331,7 +332,8 @@ CHART_FILES = (*(chart for _, chart in JIRA_CELLS), EPICS_CHART, *(chart for _, 
 def expected_files(prep):
     """Every file the prep folder `prep` holds, and nothing else: the person,
     the period and who they are in each source, the current manager feedback on
-    them, the period's other feedback, the previous feedback, the manager's notes on
+    them, the period's other feedback, the previous feedback, the person's
+    self-reflection, the manager's notes on
     them, what their Slack messages show, the report's data, the brief of
     its observations and the agent's summaries of them, the brief of the
     step change and the agent's step change, the brief of the work and its
