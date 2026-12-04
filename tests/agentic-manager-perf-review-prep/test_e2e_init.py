@@ -57,7 +57,6 @@ PREPARE_SCRIPT = os.path.join(SCRIPTS, "prepare_report.py")
 OBSERVATIONS_SCRIPT = os.path.join(SCRIPTS, "set_observations.py")
 STEP_CHANGE_SCRIPT = os.path.join(SCRIPTS, "set_step_change.py")
 WORK_IMPACT_SCRIPT = os.path.join(SCRIPTS, "set_work_impact.py")
-EARLIER_WORK_SCRIPT = os.path.join(SCRIPTS, "set_earlier_work.py")
 SLACK_SCRIPT = os.path.join(SCRIPTS, "read_slack.py")
 TOKEN = "s3cret-token"
 JANE = {"accountId": "5b10ac8d82e05b22cc7d4ef5", "accountType": "atlassian", "displayName": "Jane Doe",
@@ -287,9 +286,9 @@ class ScriptsTest(unittest.TestCase):
         for path in prepared["briefs"]:
             with open(path, encoding="utf-8") as f:
                 briefs.append(json.load(f))
-        brief, step_change_brief, work_brief, earlier_brief = briefs
+        brief, step_change_brief, work_brief = briefs
         self.assertEqual([line.split(":", 1)[0] for line in prepared["tasks"]],
-                         ["Task work-impact", "Task earlier-work", "Task observations", "Task step-change"])
+                         ["Task work-impact", "Task observations", "Task step-change"])
         self.assertEqual(work["jira"]["resolved"], [
             {"key": "PROJ-12", "title": "Migrate invoices", "type": "Story",
              "epic": {"key": "PROJ-1", "title": "Billing migration", "url": f"{self.base_url}/browse/PROJ-1"},
@@ -308,28 +307,28 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("observations_content.json is missing", out)
         self.assertIn("step_change_content.json is missing", out)
         self.assertIn("work_impact_content.json is missing", out)
-        self.assertIn("earlier_work_content.json is missing", out)
-        # The work before the period, from the previous feedback, a list of
-        # one to five bullets that cite nothing.
-        self.assertEqual(earlier_brief["previous"]["going_well"], [
-                         FEEDBACK["going_well"][0]["point"]])
-        code, _, err = self.run_script(EARLIER_WORK_SCRIPT, "--prep", prep, stdin=json.dumps(
-            {"bullets": ["Jane migrated the billing, as P-G1 says."]}))
-        self.assertEqual(code, 1)
-        self.assertIn("names P-G1", err)
-        self.run_ok(EARLIER_WORK_SCRIPT, "--prep", prep, stdin=json.dumps(
-            {"bullets": ["Jane delivered the earlier billing work on time."]}))
-        # The work and its impact cites what the brief holds, by its link.
+        # The work and its impact cites what the brief holds, by its link or
+        # id, the previous feedback's and the self-reflection's only beside the
+        # period's, and its earlier work the previous feedback's points.
+        self.assertEqual((work_brief["previous"]["going_well"][0]["id"], work_brief["self"]["going_well"][0]["id"]),
+                         ("P-G1", "S-G1"))
         epic = next(group["url"]
                     for group in work_brief["epics"] if group["key"])
-        code, _, err = self.run_script(WORK_IMPACT_SCRIPT, "--prep", prep, stdin=json.dumps(
-            {"initiatives": [{"title": "Billing", "impact": "Invoices moved to the new system.", "paragraph": "Jane migrated the invoices.",
-                              "evidence": ["https://example.test/elsewhere"]}]}))
-        self.assertEqual(code, 1)
-        self.assertIn("which the brief doesn't hold", err)
+        initiative = {"title": "Billing", "impact": "Invoices moved to the new system.",
+                      "paragraph": "Jane migrated the invoices."}
+        earlier = {"text": "Delivered the earlier billing work on time.",
+                   "evidence": ["P-G1", "S-G1"]}
+        for evidence, bullet, expected in ((["https://example.test/elsewhere"], earlier, "which the brief doesn't hold"),
+                                           (["P-G1", "S-G1"], earlier,
+                                            "rests on no point or item of the period"),
+                                           ([epic], {**earlier, "evidence": ["S-G1"]},
+                                            "cites no point of the previous feedback")):
+            code, _, err = self.run_script(WORK_IMPACT_SCRIPT, "--prep", prep, stdin=json.dumps(
+                {"initiatives": [{**initiative, "evidence": evidence}], "earlier": [bullet]}))
+            self.assertEqual(code, 1)
+            self.assertIn(expected, err)
         self.run_ok(WORK_IMPACT_SCRIPT, "--prep", prep, stdin=json.dumps(
-            {"initiatives": [{"title": "Billing", "impact": "Invoices moved to the new system.", "paragraph": "Jane migrated the invoices.",
-                              "evidence": [epic, PR["url"]]}]}))
+            {"initiatives": [{**initiative, "evidence": [epic, PR["url"], "P-G1", "S-G1"]}], "earlier": [earlier]}))
         # Each valued summary is by the values its table groups points under.
         content: dict[str, object] = {part: {"values": {value: "Jane did well." for value in {
             point["values"][0] for point in brief[part] if point["values"]}},

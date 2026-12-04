@@ -87,7 +87,7 @@ class CheckTest(unittest.TestCase):
                  ("no work and impact", {"work_impact_content": None},
                   None, "missing work_impact_content.json"),
                  ("work and impact out of order", {"work_impact_content": {
-                     "initiatives": WORK_IMPACT_CONTENT["initiatives"][::-1]}},
+                     **WORK_IMPACT_CONTENT, "initiatives": WORK_IMPACT_CONTENT["initiatives"][::-1]}},
                   None, "work_impact_content.json: work_impact_content.json's initiatives must come most recent first"),
                  ("no report", {"report": False},
                   None, "_Review_Prep.md, _charts"),

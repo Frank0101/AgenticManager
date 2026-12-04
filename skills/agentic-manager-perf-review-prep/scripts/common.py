@@ -226,16 +226,21 @@ PAGE_REFERENCE = "Page"
 # The summaries recorded for a prep, by name: the four feedbacks and the
 # notes' and Slack's summaries.
 SUMMARY_FILES = {**FEEDBACK_FILES, "notes": NOTES, "slack": SLACK}
-# Every point of the period and of the previous feedback has an id, by its
-# part and its place in the table's order, the previous feedback's prefixed,
-# such as G1 and P-I2: the step change cites them, so they name a point the
-# report then shows as the tables do, never a text the agent retyped.
+# Every point of the period, the previous feedback and the self-reflection
+# has an id, by its part and its place in the table's order, the two
+# feedbacks' prefixed, such as G1, P-I2 and S-G3: the step change and the
+# work cite them, so they name a point the report then shows as the tables
+# do, never a text the agent retyped.
 POINT_IDS = {"going_well": "G", "to_improve": "I", "context": "C"}
 PREVIOUS_ID = "P-"
+SELF_ID = "S-"
+# How the work's evidence names the two feedbacks it may cite, which the
+# observations don't show.
+CITED_FEEDBACKS = {"previous": "Previous feedback", "self": "Self-reflection"}
 # A point's id written in a text, which only the rows' evidence may hold: the
 # report shows a cited point by its text, so an id in a summary means nothing.
 POINT_ID_TEXT = re.compile(
-    rf"\b(?:{PREVIOUS_ID})?[{''.join(POINT_IDS.values())}]\d+\b")
+    rf"\b(?:{PREVIOUS_ID}|{SELF_ID})?[{''.join(POINT_IDS.values())}]\d+\b")
 # The step change: how the period compares with the previous feedback,
 # the baseline, a point of it to a row, each change one of STEP_CHANGES, in
 # the report's order, with its label. A to-improve point of the previous feedback always
@@ -277,20 +282,21 @@ STEP_CHANGE_TASK = "step-change"
 # undated last, worked out by the script, never the agent.
 WORK_IMPACT_HEADING = "Work and impact"
 WORK_IMPACT_SUBTITLE = "*What the person worked on, each initiative's impact and the person's part in it, the most recent first.*"
-# The work and its impact's two parts, as the Observations' are: the
-# period's initiatives, then, only with previous feedback, a short list of
-# what the person worked on before the period, as that feedback says it, for
-# a review that looks back over the whole year. It is a reminder, so it cites
-# nothing.
+# The work and its impact's two parts, both one agent's, so the two never
+# tell the same work twice: the period's initiatives, then, only with
+# previous feedback, a short list of the earlier work, such as the first half
+# of a year whose review looks back over all of it, as that feedback says it,
+# its evidence one fold under the list. The self-reflection only adds detail:
+# an initiative rests on something else too, and a bullet on the previous
+# feedback.
 WORK_PERIOD_HEADING = "In the period"
-EARLIER_WORK_HEADING = "Before the period"
-EARLIER_WORK_TASK = "earlier-work"
-EARLIER_WORK_SHAPE = '{"bullets": ["...", ...]}'
+EARLIER_WORK_HEADING = "Earlier work"
 MAX_EARLIER_BULLETS = 5
 WORK_IMPACT_TASK = "work-impact"
 OBSERVATIONS_TASK = "observations"
 WORK_IMPACT_SHAPE = ('{"initiatives": [{"title": "...", "impact": "...", "paragraph": "...", '
-                     '"evidence": ["G2", "https://...", ...]}, ...]}')
+                     '"evidence": ["G2", "S-G1", "https://...", ...]}, ...], '
+                     '"earlier": [{"text": "...", "evidence": ["P-G1", "S-G2", ...]}, ...]}')
 WORK_IMPACT_FIELDS = ("title", "impact", "paragraph", "evidence")
 # How the evidence table names each kind of item data.json holds.
 WORK_KINDS = {"issue": "Jira", "epic": "Jira epic",
@@ -312,8 +318,6 @@ WORK_IMPACT_BRIEF = "work_impact_brief.json"
 OBSERVATIONS_CONTENT = "observations_content.json"
 STEP_CHANGE_CONTENT = "step_change_content.json"
 WORK_IMPACT_CONTENT = "work_impact_content.json"
-EARLIER_WORK_BRIEF = "earlier_work_brief.json"
-EARLIER_WORK_CONTENT = "earlier_work_content.json"
 WORDS = {"value": 75, "context": 150, "step_change": 150,
                       "work_impact": 100, "work_impact_line": 30, "earlier_work": 30}
 MAX_WORDS = {"value": 100, "context": 200, "step_change": 200,
@@ -337,11 +341,10 @@ def expected_files(prep):
     them, what their Slack messages show, the report's data, the brief of
     its observations and the agent's summaries of them, the brief of the
     step change and the agent's step change, the brief of the work and its
-    impact and the agent's account of it, the brief of the work before the
-    period and the agent's list of it, the _raw folder of what each
+    impact and the agent's account of it, the _raw folder of what each
     source gave, and the report with its _charts folder."""
     return {PERSON, *FEEDBACK_FILES.values(), NOTES, SLACK, DATA, OBSERVATIONS_BRIEF, OBSERVATIONS_CONTENT, STEP_CHANGE_BRIEF, STEP_CHANGE_CONTENT,
-            WORK_IMPACT_BRIEF, WORK_IMPACT_CONTENT, EARLIER_WORK_BRIEF, EARLIER_WORK_CONTENT, RAW_DIR, report_name(
+            WORK_IMPACT_BRIEF, WORK_IMPACT_CONTENT, RAW_DIR, report_name(
                 prep),
             CHARTS_DIR}
 
@@ -826,7 +829,6 @@ def agent_files():
     says why its value breaks its rules against data.json, each called as
     check(value, data)."""
     return ((WORK_IMPACT_CONTENT, WORK_IMPACT_TASK, work_impact_content_problems),
-            (EARLIER_WORK_CONTENT, EARLIER_WORK_TASK, earlier_work_content_problems),
             (OBSERVATIONS_CONTENT, OBSERVATIONS_TASK, observations_content_problems),
             (STEP_CHANGE_CONTENT, STEP_CHANGE_TASK, step_change_content_problems))
 
@@ -911,7 +913,7 @@ def step_change_content_problems(step_change, data):
     if not (isinstance(step_change, dict) and sorted(step_change) == ["rows", "summary"]
             and isinstance(step_change["summary"], str) and isinstance(step_change["rows"], list)):
         return [f"{what} must be {STEP_CHANGE_SHAPE}, as there is previous feedback"]
-    baseline = baseline_points(previous)
+    baseline = feedback_points(previous)
     problems = []
     summary = step_change["summary"]
     if not summary.strip():
@@ -971,10 +973,11 @@ def work_impact_content_problems(work_impact, data, ordered=True):
     initiative, each {title, impact, paragraph, evidence}: its title a text,
     not blank, listed once; its impact, a line, and its paragraph not empty,
     each of at most its MAX_WORDS words, naming no id; its evidence at least one of work_evidence()'s
-    references, each once; and, when `ordered`, the initiatives most recent
-    first, by by_recency()."""
+    references, each once, one of the period's among them; when `ordered`, the
+    initiatives most recent first, by by_recency(); and its earlier work, by
+    earlier_work_problems()."""
     what = WORK_IMPACT_CONTENT
-    if not (isinstance(work_impact, dict) and sorted(work_impact) == ["initiatives"]
+    if not (isinstance(work_impact, dict) and sorted(work_impact) == ["earlier", "initiatives"]
             and isinstance(work_impact["initiatives"], list) and work_impact["initiatives"]):
         return [f"{what} must be {WORK_IMPACT_SHAPE}, with at least one initiative"]
     index = work_evidence(data)
@@ -999,56 +1002,81 @@ def work_impact_content_problems(work_impact, data, ordered=True):
         titles.append(title)
         for name, text, part, empty in (("impact", impact, "work_impact_line", "say in a line the initiative's impact"),
                                         ("paragraph", paragraph, "work_impact", "say what the person did")):
-            if not text.strip():
-                problems.append(f"{field}'s {name} is empty: {empty}")
-            elif problem := _length_problem(f"{field}'s {name}", text, part):
-                problems.append(problem)
-            elif ids := POINT_ID_TEXT.findall(text):
-                problems.append(f"{field}'s {name} names {', '.join(ids)}: say what the points show in words, as "
-                                "ids belong only in its evidence")
-        if not evidence:
-            problems.append(
-                f"{field}'s evidence is empty: cite the points and items it rests on")
-        elif unknown := [item for item in evidence if item not in index]:
-            problems.append(f"{field}'s evidence names {', '.join(unknown)}, which the brief doesn't hold: cite a "
-                            "point by its id, such as G1, or an issue, epic, pull request or page by its link")
-        elif len(set(evidence)) != len(evidence):
-            problems.append(
-                f"{field}'s evidence names an item more than once: name each once")
+            problems += _text_problems(f"{field}'s {name}", text, part, empty)
+        problems += _evidence_problems(field, evidence, index, "the brief doesn't hold",
+                                       "cite a point by its id, such as G1, or an issue, epic, pull request or page "
+                                       "by its link")
+        if evidence and all(index.get(item, {}).get("source") in CITED_FEEDBACKS for item in evidence):
+            problems.append(f"{field} rests on no point or item of the period: cite what in the period shows it, or "
+                            "leave it out, as the previous feedback only says where work started and the "
+                            "self-reflection only adds detail")
     if ordered and not problems and work_impact["initiatives"] != by_recency(work_impact["initiatives"], index):
         problems.append(f"{what}'s initiatives must come most recent first, by their evidence's latest day: record "
                         "them with set_work_impact.py, which orders them")
-    return problems
+    return problems + earlier_work_problems(work_impact["earlier"], data)
 
 
-def earlier_work_content_problems(earlier_work, data):
-    """Why `earlier_work`, earlier_work_content.json's, isn't the list of the
-    work before the period from `data`, data.json, empty when it is: null
-    exactly when there is no previous feedback; else {bullets}, one to
-    MAX_EARLIER_BULLETS, each a text, not blank, of at most its
-    MAX_WORDS words, naming no id."""
-    what = EARLIER_WORK_CONTENT
+def earlier_work_problems(earlier, data):
+    """Why `earlier`, work_impact_content.json's earlier work, isn't the list
+    of it from `data`, data.json, empty when it is: empty exactly when there
+    is no previous feedback; else up to MAX_EARLIER_BULLETS bullets, each
+    {text, evidence}: its text not blank, of at most its MAX_WORDS words,
+    naming no id; its evidence earlier_evidence()'s ids, each once, a
+    previous feedback's among them."""
+    what = f"{WORK_IMPACT_CONTENT}'s earlier"
+    if not (isinstance(earlier, list) and all(
+            isinstance(bullet, dict) and sorted(bullet) == [
+                "evidence", "text"] and isinstance(bullet["text"], str)
+            and isinstance(bullet["evidence"], list) and all(isinstance(item, str) for item in bullet["evidence"])
+            for bullet in earlier)):
+        return [f'{what} must be a list of {{"text": "...", "evidence": ["P-G1", ...]}}']
     if data["previous"] is None:
-        return [] if earlier_work is None else [f"{what} must be null, as there is no previous feedback"]
-    if not (isinstance(earlier_work, dict) and sorted(earlier_work) == ["bullets"]
-            and isinstance(earlier_work["bullets"], list)
-            and all(isinstance(bullet, str) for bullet in earlier_work["bullets"])):
-        return [f"{what} must be {EARLIER_WORK_SHAPE}, as there is previous feedback"]
-    bullets = earlier_work["bullets"]
+        return [] if not earlier else [f"{what} must be [], as there is no previous feedback"]
+    index = earlier_evidence(data)
     problems = []
-    if not 1 <= len(bullets) <= MAX_EARLIER_BULLETS:
-        problems.append(f"{what} has {len(bullets)} bullets: write one to {MAX_EARLIER_BULLETS}, the work that "
+    if len(earlier) > MAX_EARLIER_BULLETS:
+        problems.append(f"{what} has {len(earlier)} bullets: write up to {MAX_EARLIER_BULLETS}, the work that "
                         "mattered most")
-    for number, bullet in enumerate(bullets, 1):
+    for number, bullet in enumerate(earlier, 1):
         field = f"{what}'s bullet {number}"
-        if not bullet.strip():
-            problems.append(f"{field} is empty: say what the person worked on")
-        elif problem := _length_problem(field, bullet, "earlier_work"):
-            problems.append(problem)
-        elif ids := POINT_ID_TEXT.findall(bullet):
-            problems.append(
-                f"{field} names {', '.join(ids)}: say what the feedback said in words")
+        problems += _text_problems(field, bullet["text"],
+                                   "earlier_work", "say what the person worked on")
+        problems += _evidence_problems(field, bullet["evidence"], index,
+                                       "isn't a point of the previous feedback or the self-reflection",
+                                       "cite the previous feedback's points and the self-reflection's by their ids, "
+                                       "such as P-G1 and S-G2")
+        if bullet["evidence"] and not any(index.get(item, {}).get("source") == "previous"
+                                          for item in bullet["evidence"]):
+            problems.append(f"{field} cites no point of the previous feedback: write only the earlier work it "
+                            "names, the self-reflection adding detail")
     return problems
+
+
+def _text_problems(field, text, part, empty):
+    """Why `text`, the agent's `field` of `part`, a key of WORDS, breaks its
+    rules, empty when it doesn't: not blank, `empty` saying what to write
+    instead, of at most its MAX_WORDS words, naming no id."""
+    if not text.strip():
+        return [f"{field} is empty: {empty}"]
+    if problem := _length_problem(field, text, part):
+        return [problem]
+    if ids := POINT_ID_TEXT.findall(text):
+        return [f"{field} names {', '.join(ids)}: say what the points show in words, as ids belong only in its "
+                "evidence"]
+    return []
+
+
+def _evidence_problems(field, evidence, index, outside, cite):
+    """Why `evidence`, `field`'s, isn't at least one reference of `index`,
+    each once, empty when it is, `outside` saying what a reference not in
+    it is and `cite` how to cite."""
+    if not evidence:
+        return [f"{field}'s evidence is empty: cite the points and items it rests on"]
+    if unknown := [item for item in evidence if item not in index]:
+        return [f"{field}'s evidence names {', '.join(unknown)}, which {outside}: {cite}"]
+    if len(set(evidence)) != len(evidence):
+        return [f"{field}'s evidence names an item more than once: name each once"]
+    return []
 
 
 def by_recency(initiatives, index):
@@ -1070,12 +1098,14 @@ def work_evidence(data):
     Notion page by its link, its kind one of WORK_KINDS, its title, its key,
     the issue's or epic's, the pull request's repository and number or
     NOTION_KEY, its day its latest in data.json, an epic's its issues' latest
-    and a page's the last of the range it was found in, and no source. A
-    link that is some issue's epic is an epic, even when the person reported
-    it too."""
+    and a page's the last of the range it was found in, and no source; and
+    each point of the previous feedback and of the self-reflection by its id,
+    by earlier_evidence(). A link that is some issue's epic is an epic, even when the person
+    reported it too."""
     index = {point["id"]: {"kind": "point", "title": point["point"], "key": None, "link": None,
                            "date": point["date"], "source": point["source"]}
              for _, point in period_points(data["observations"]).values()}
+    index.update(earlier_evidence(data))
 
     def add(kind, title, key, link, day):
         found = index.setdefault(link, {"kind": kind, "title": title, "key": key,
@@ -1093,6 +1123,23 @@ def work_evidence(data):
     for page in data["notion"]["created"]:
         add("page", page["title"], NOTION_KEY, page["url"], page["between"][1])
     return index
+
+
+def earlier_evidence(data):
+    """{id: {kind, title, key, link, date, source}}: everything the earlier
+    work may cite in `data`, data.json: each point of the previous feedback
+    and of the self-reflection, as work_evidence() gives a period point, with
+    no day."""
+    return {**_feedback_evidence(data, "previous"), **_feedback_evidence(data, "self")}
+
+
+def _feedback_evidence(data, name):
+    """The points of `data`'s feedback `name`, "previous" or "self", by their
+    ids, as work_evidence() gives a point, with no day; none when it has no
+    points."""
+    return {point["id"]: {"kind": "point", "title": point["point"], "key": None, "link": None, "date": None,
+                          "source": name}
+            for _, point in (feedback_points(data[name]) if data[name] else {}).values()}
 
 
 def _length_problem(what, text, part):
@@ -1120,16 +1167,16 @@ def observation_points(observations, part):
     return [point for group in observations[part] for point in group["points"]]
 
 
-def baseline_points(baseline):
-    """{id: (part, point)}: every point of `baseline`, the previous
-    feedback as data.json holds it, by its id, part by
-    part."""
-    return {point["id"]: (part, point) for part in SUMMARY_PARTS for point in baseline[part]}
+def feedback_points(feedback):
+    """{id: (part, point)}: every point of `feedback`, the previous feedback
+    or the self-reflection as data.json holds it, by its id, part by part."""
+    return {point["id"]: (part, point) for part in SUMMARY_PARTS for point in feedback[part]}
 
 
 def point_id(part, number, prefix=""):
     """The id of the `number`th point of `part`, from 1, in its table, after
-    `prefix`, PREVIOUS_ID in the previous feedback: G1, I2, C3 or P-G1."""
+    `prefix`, PREVIOUS_ID or SELF_ID in the two feedbacks: G1, I2, C3, P-G1
+    or S-G1."""
     return f"{prefix}{POINT_IDS[part]}{number}"
 
 

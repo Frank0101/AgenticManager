@@ -16,7 +16,7 @@ import check_report  # noqa: E402
 import common  # noqa: E402
 import make_report  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import (EARLIER_WORK_CONTENT, POINT_WORK_IMPACT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, CONTEXT_STEP_CHANGE, CONTEXT_DATA, DATA, DATA_NO_EPIC_FIRST, PERSON,  # noqa: E402
+from prep_fixture import (NO_EARLIER_WORK_IMPACT, POINT_WORK_IMPACT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, CONTEXT_STEP_CHANGE, CONTEXT_DATA, DATA, DATA_NO_EPIC_FIRST, PERSON,  # noqa: E402
                           REPORT_FOLDER, SUMMARIES, VALUE_NAMES)
 
 
@@ -56,7 +56,7 @@ class MakeReportTest(unittest.TestCase):
                         report.index("#### Old billing retirement"))
         # Each initiative's evidence folded under its paragraph.
         self.assertIn(
-            "relied on.\n\n<details><summary>Details (5 items)</summary>", report)
+            "relied on.\n\n<details><summary>Details (6 items)</summary>", report)
         self.assertIn('<details><summary>Details (1 item)</summary>', report)
         self.assertIn(
             '<tr valign="top"><td>Billing</td><td>Jira epic</td>'
@@ -74,15 +74,20 @@ class MakeReportTest(unittest.TestCase):
             '<td><a href="https://acme.atlassian.net/browse/PROJ-13">PROJ-13</a></td><td>–</td></tr>', report)
 
     def test_earlier_work_section(self):
-        # With the work before the period, its bullets close the work and
-        # its impact, after a divider, under their heading; with none, the
-        # part is left out.
+        # The earlier work's bullets close the work and its impact, after a
+        # divider, under their heading, then one fold of every point they
+        # cite, in the order first cited, each with its feedback; with none,
+        # the part is left out.
         report = make_report.render(PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
-                                    WORK_IMPACT_CONTENT, EARLIER_WORK_CONTENT)
-        self.assertIn("</details>\n\n---\n\n### Before the period\n\n- "
-                      f"{EARLIER_WORK_CONTENT['bullets'][0]}\n\n## Observations", report)
-        self.assertNotIn("Before the period", make_report.render(
-            PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT, None))
+                                    WORK_IMPACT_CONTENT)
+        self.assertIn("</details>\n\n---\n\n### Earlier work\n\n- "
+                      f"{WORK_IMPACT_CONTENT['earlier'][0]['text']}\n\n<details><summary>Details (2 items)</summary>", report)
+        self.assertIn('<td>Delivered the billing migration on time</td><td>Previous feedback</td><td>–</td>'
+                      '<td>P-G1</td></tr>\n<tr valign="top"><td>Jane grew into leading the migration, as Jane sees '
+                      'it</td><td>Self-reflection</td><td>–</td><td>S-G1</td>', report)
+        self.assertNotIn("Earlier work", make_report.render(
+            PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
+            NO_EARLIER_WORK_IMPACT))
 
     def test_observations_section(self):
         # Each part's heading, marked as the agent's, its summary, then its
@@ -138,7 +143,7 @@ class MakeReportTest(unittest.TestCase):
                 empty = {**DATA, "observations": {**
                                                   DATA["observations"], part: []}, "previous": None}
                 self.assertIn(f"### {heading}\n\n" + ("---" if part != "context" else "## Step change"),
-                              make_report.render(PERSON, empty, REPORT_FOLDER, OBSERVATIONS_CONTENT, None, WORK_IMPACT_CONTENT))
+                              make_report.render(PERSON, empty, REPORT_FOLDER, OBSERVATIONS_CONTENT, None, NO_EARLIER_WORK_IMPACT))
         # The Observations after the work and its impact, under its subtitle,
         # the script's, unmarked, its Point column marked as the agent's.
         self.assertIn(
@@ -194,17 +199,17 @@ class MakeReportTest(unittest.TestCase):
                       '<td>New context</td>', report)
         # With no row, the summary alone; with no previous feedback, N/A and
         # why, unmarked, and nothing else, not even the subtitle.
-        cases = [("no row", DATA, {**STEP_CHANGE_CONTENT, "rows": []},
+        cases = [("no row", DATA, {**STEP_CHANGE_CONTENT, "rows": []}, WORK_IMPACT_CONTENT,
                   'how the context changed.*\n\nJane no longer needs support to lead a design '
                   "review, but still flags delays only when asked, as the previous feedback said.\n\n"
                   "## GitHub"),
-                 ("no previous feedback", {**DATA, "previous": None}, None,
+                 ("no previous feedback", {**DATA, "previous": None}, None, NO_EARLIER_WORK_IMPACT,
                   "</details>\n\n## Step change\n\nN/A: no previous feedback to compare with\n\n"
                   "## GitHub")]
-        for name, data, step_change, expected in cases:
+        for name, data, step_change, work, expected in cases:
             with self.subTest(name):
                 self.assertIn(expected, make_report.render(
-                    PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, WORK_IMPACT_CONTENT))
+                    PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, work))
 
     def test_two_rows_of_one_previous_point_are_not_collapsed(self):
         # A previous point whose aspects went differently has a row for each:
@@ -254,8 +259,9 @@ class MakeReportTest(unittest.TestCase):
         content = {"going_well": {"values": {"Ownership": "Jane led the migration and kept to the plan."}, "also": None},
                    "to_improve": {"values": {"Teamwork": "Jane could share progress and raise risks."}, "also": None},
                    "context": "Jane is back from leave and preparing a promotion case."}
+        work_impact = {**POINT_WORK_IMPACT, "earlier": []}
         report = make_report.render(
-            PERSON, data, REPORT_FOLDER, content, None, POINT_WORK_IMPACT)
+            PERSON, data, REPORT_FOLDER, content, None, work_impact)
         for expected in ('<td></td><td>Led the migration</td><td>Manager feedback</td><td>–</td><td>G1</td></tr>',
                          '<td>Kept to the plan</td><td>Other feedback</td><td>–</td><td>G2</td></tr>',
                          '<td></td><td>Share progress</td><td>Manager feedback</td><td>–</td><td>I1</td></tr>',
@@ -264,7 +270,7 @@ class MakeReportTest(unittest.TestCase):
                          '<tr valign="top"><td>Preparing a promotion case</td><td>Other feedback</td><td>–</td><td>C2</td></tr>'):
             self.assertIn(expected, report)
         self.assertEqual(check_report.report_problems(
-            report, data, summaries, VALUE_NAMES, REPORT_FOLDER, content, None, POINT_WORK_IMPACT), [])
+            report, data, summaries, VALUE_NAMES, REPORT_FOLDER, content, None, work_impact), [])
 
     def test_focus_section(self):
         # Every entry of the main focus, in its order, an epic linked with its

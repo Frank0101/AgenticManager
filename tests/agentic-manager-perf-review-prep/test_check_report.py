@@ -16,7 +16,7 @@ import check_report  # noqa: E402
 import common  # noqa: E402
 import make_report  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import EARLIER_WORK_CONTENT, POINT_WORK_IMPACT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, CONTEXT_STEP_CHANGE, CONTEXT_DATA, CONTEXT_SUMMARIES, DATA, DATA_BY_PROJECT, DATA_NO_EPIC_FIRST, PERSON, REPORT_FOLDER, SUMMARIES, VALUE_NAMES  # noqa: E402
+from prep_fixture import NO_EARLIER_WORK_IMPACT, POINT_WORK_IMPACT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, CONTEXT_STEP_CHANGE, CONTEXT_DATA, CONTEXT_SUMMARIES, DATA, DATA_BY_PROJECT, DATA_NO_EPIC_FIRST, PERSON, REPORT_FOLDER, SUMMARIES, VALUE_NAMES  # noqa: E402
 
 
 class CheckReportTest(unittest.TestCase):
@@ -172,30 +172,30 @@ class CheckReportTest(unittest.TestCase):
 
     def test_earlier_work(self):
         # name: (a change to the report, expected in the problems, or None):
-        # with the work before the period, its bullets after a divider under
-        # their heading, after the period's evidence; with none, nothing
-        # after the evidence.
+        # the earlier work's bullets after a divider under their heading,
+        # after the period's evidence, then one fold of the points they cite.
         report = make_report.render(PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
-                                    WORK_IMPACT_CONTENT, EARLIER_WORK_CONTENT)
-        bullet = EARLIER_WORK_CONTENT["bullets"][0]
+                                    WORK_IMPACT_CONTENT)
+        bullet = WORK_IMPACT_CONTENT["earlier"][0]["text"]
         cases = [("as written", None, None),
-                 ("a bullet changed", (bullet, "Jane did other things."),
-                  "Before the period"),
-                 ("the heading dropped", ("### Before the period", ""), "Before the period")]
+                 ("a bullet changed", (bullet, "Jane did other things."), "Earlier work"),
+                 ("the heading dropped", ("### Earlier work", ""), "Earlier work"),
+                 ("a cited point changed", ("<td>Delivered the billing migration on time</td>",
+                                            "<td>Delivered something else</td>"), "Earlier work")]
         for name, change, expected in cases:
             with self.subTest(name):
                 text = report.replace(
                     change[0], change[1], 1) if change else report
                 problems = " ".join(check_report.report_problems(
                     text, DATA, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
-                    WORK_IMPACT_CONTENT, EARLIER_WORK_CONTENT))
+                    WORK_IMPACT_CONTENT))
                 if expected is None:
                     self.assertEqual(problems, "")
                 else:
                     self.assertIn(expected, problems)
-        self.assertIn("Before the period", " ".join(check_report.report_problems(
+        self.assertIn("Earlier work", " ".join(check_report.report_problems(
             report, DATA, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
-            WORK_IMPACT_CONTENT, None)))
+            NO_EARLIER_WORK_IMPACT)))
 
     def test_an_epic_the_person_also_reported(self):
         # An epic the person reported, later than the story under it, is
@@ -301,10 +301,11 @@ class CheckReportTest(unittest.TestCase):
         for name, previous, step_change, summaries, edit, expected in cases:
             with self.subTest(name):
                 data = {**DATA, "previous": previous}
+                work = WORK_IMPACT_CONTENT if previous else NO_EARLIER_WORK_IMPACT
                 report = make_report.render(
-                    PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, WORK_IMPACT_CONTENT)
+                    PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, work)
                 problems = " ".join(check_report.report_problems(
-                    edit(report), data, summaries, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, WORK_IMPACT_CONTENT))
+                    edit(report), data, summaries, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, work))
                 if expected is None:
                     self.assertEqual(problems, "")
                 else:

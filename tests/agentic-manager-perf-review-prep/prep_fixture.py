@@ -37,7 +37,7 @@ PREVIOUS_FEEDBACK = {"going_well": [{"point": "Delivered the billing migration o
                                     {"point": "Flagged delays only when asked", "values": ["Ownership"]}],
                      "context": []}
 # The person's self-reflection, which the report doesn't show yet.
-SELF_FEEDBACK = {"going_well": [{"point": "Jane says she grew into leading the migration", "values": ["Ownership"]}],
+SELF_FEEDBACK = {"going_well": [{"point": "Jane grew into leading the migration, as Jane sees it", "values": ["Ownership"]}],
                  "to_improve": [], "context": []}
 NOTES = {"going_well": [{"point": "Presented the migration to the wider team", "values": ["Teamwork", "Ownership"],
                          "evidence": [{"date": "2026-09-02", "link": "/vault/journals/2026_09_02.md"}]}],
@@ -166,6 +166,9 @@ PREVIOUS = {
     "to_improve": [{"id": "P-I1", "point": "Could lead a design review alone", "values": ["Teamwork"]},
                    {"id": "P-I2", "point": "Flagged delays only when asked", "values": ["Ownership"]}],
     "context": []}
+# The self-reflection as data.json holds it, the same way.
+SELF = {"going_well": [{"id": "S-G1", "point": "Jane grew into leading the migration, as Jane sees it",
+                        "values": ["Ownership"]}], "to_improve": [], "context": []}
 DATA = {"weeks": WEEKS,
         "jira": {**WORK_ITEMS["jira"], "counts": {"created": 1, "resolved": 1},
                  "epic_order": ["PROJ-1"],
@@ -204,7 +207,7 @@ DATA = {"weeks": WEEKS,
                                         "&type=pullrequests"}},
         "notion": {"created": [{**page, "week": ["2026-08-10", "2026-08-16"]} for page in WORK_ITEMS["notion"]["created"]],
                    "counts": {"created": 1}},
-        "observations": OBSERVATIONS, "previous": PREVIOUS}
+        "observations": OBSERVATIONS, "previous": PREVIOUS, "self": SELF}
 # Two more Jira models, worked out by hand, each changing DATA's resolved
 # issues and the facts they give. In the first, the issues with no epic hold
 # the most, so the main focus lists them before the epic: PROJ-12 and PROJ-14
@@ -339,26 +342,24 @@ def temp_output(test):
 # the retirement of the old billing, an issue created on 20 August; and the
 # brief it is written from, worked out by hand: the issues by epic, those
 # with none as one more group, the pull requests by repository and the
-# pages, each group by its latest item, then every point with its id.
+# pages, each group by its latest item, then every point with its id, and
+# the two feedbacks' points; and the earlier work, from the previous
+# feedback, the self-reflection adding detail.
 BILLING_EVIDENCE = [f"{JIRA_BASE}/browse/PROJ-1", "https://github.com/acme/billing/pull/1",
-                    "https://www.notion.so/billing-plan", "G3", "G2"]
+                    "https://www.notion.so/billing-plan", "G3", "G2", "S-G1"]
+EARLIER = [{"text": "Delivered the first billing migration on time, growing into leading it.",
+            "evidence": ["P-G1", "S-G1"]}]
 WORK_IMPACT_CONTENT = {"initiatives": [
     {"title": "Billing migration", "impact": "The payments team moved off the old billing system.", "paragraph": "Jane led the billing migration from its plan to its rollout, "
      "keeping to the plan the payments team relied on.", "evidence": BILLING_EVIDENCE},
     {"title": "Old billing retirement", "impact": "The old billing system began to wind down.", "paragraph": "Jane started retiring the old billing system.",
-     "evidence": [f"{JIRA_BASE}/browse/PROJ-13"]}]}
+     "evidence": [f"{JIRA_BASE}/browse/PROJ-13"]}], "earlier": EARLIER}
+# The same with no earlier work, for a data.json with no previous feedback.
+NO_EARLIER_WORK_IMPACT = {**WORK_IMPACT_CONTENT, "earlier": []}
 # A work and impact that cites a point alone, for a data.json whose items
 # differ from DATA's.
 POINT_WORK_IMPACT = {"initiatives": [{"title": "Outages", "impact": "The teams around Jane understood the outage.", "paragraph": "Jane explained an outage's cause to the teams "
-                                      "around them.", "evidence": ["G1"]}]}
-# The work before the period, from PREVIOUS_FEEDBACK as DATA holds it, and
-# its brief.
-EARLIER_WORK_CONTENT = {"bullets": [
-    "Jane delivered the billing migration on time, as the previous feedback recorded."]}
-EARLIER_WORK_BRIEF = {"person": "Jane Doe",
-                      "previous": {"going_well": ["Delivered the billing migration on time"],
-                                   "to_improve": ["Could lead a design review alone", "Flagged delays only when asked"],
-                                   "context": []}}
+                                      "around them.", "evidence": ["G1"]}], "earlier": EARLIER}
 WORK_IMPACT_BRIEF = {"person": "Jane Doe",
                      "epics": [{"key": "PROJ-1", "title": "Billing", "url": f"{JIRA_BASE}/browse/PROJ-1", "items": 1,
                                 "recent": [{"key": "PROJ-12", "title": "Migrate billing",
@@ -374,25 +375,29 @@ WORK_IMPACT_BRIEF = {"person": "Jane Doe",
                                                                 "date": "2026-09-01"}]}],
                      "notion": [{"title": "Billing plan", "url": "https://www.notion.so/billing-plan",
                                  "path": "Engineering / Billing", "date": "2026-08-16"}],
-                     **{part: STEP_CHANGE_BRIEF[part] for part in ("going_well", "to_improve", "context")}}
+                     **{part: STEP_CHANGE_BRIEF[part] for part in ("going_well", "to_improve", "context")},
+                     "previous": {"going_well": [{"id": "P-G1", "point": "Delivered the billing migration on time"}],
+                                  "to_improve": [{"id": "P-I1", "point": "Could lead a design review alone"},
+                                                 {"id": "P-I2", "point": "Flagged delays only when asked"}],
+                                  "context": []},
+                     "self": {"going_well": [{"id": "S-G1", "point": "Jane grew into leading the migration, as Jane sees it"}],
+                              "to_improve": [], "context": []}}
 
 
 def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
                other=OTHER_FEEDBACK, previous=PREVIOUS_FEEDBACK, self_feedback=SELF_FEEDBACK, notes=NOTES, data=DATA, slack=SLACK, raw_work=WORK_RAW,
                observations_brief=OBSERVATIONS_BRIEF, observations_content=OBSERVATIONS_CONTENT, step_change_brief=STEP_CHANGE_BRIEF, step_change_content=STEP_CHANGE_CONTENT,
-               work_impact_brief=WORK_IMPACT_BRIEF, work_impact_content=WORK_IMPACT_CONTENT,
-               earlier_work_brief=EARLIER_WORK_BRIEF, earlier_work_content=EARLIER_WORK_CONTENT, report=True):
+               work_impact_brief=WORK_IMPACT_BRIEF, work_impact_content=WORK_IMPACT_CONTENT, report=True):
     """Writes the prep `prep` in the output folder `folder`, holding `person`,
     `manager`, `other`, `previous`, `self_feedback`, `notes`, `data`, `slack`, `observations_brief`,
-    `observations_content`, `step_change_brief`, `step_change_content`, `work_impact_brief`,
-    `work_impact_content`, `earlier_work_brief` and `earlier_work_content`, each left out when None, the _raw folder, with
+    `observations_content`, `step_change_brief`, `step_change_content`, `work_impact_brief` and
+    `work_impact_content`, each left out when None, the _raw folder, with
     `raw_work`, each source's raw file, unless None, and, with `report` and
     both a person and data, the report as finish_report.py writes it, with
     its charts, each an empty drawing, its summaries OBSERVATIONS_CONTENT's when
     `observations_content` is None, its step change STEP_CHANGE_CONTENT's when `step_change_content` is
-    its work and impact WORK_IMPACT_CONTENT's when `work_impact_content` is, and its work before the
-    period EARLIER_WORK_CONTENT's when `earlier_work_content` is, as if they went after the report
-    was written."""
+    and its work and impact WORK_IMPACT_CONTENT's when `work_impact_content` is, as if they went after
+    the report was written."""
     os.makedirs(os.path.join(folder, prep, "_raw"), exist_ok=True)
     for source, lists in (raw_work or {}).items():
         with open(os.path.join(folder, prep, "_raw", f"{source}.json"), "w", encoding="utf-8") as f:
@@ -400,7 +405,8 @@ def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
     for name, value in (("person.json", person),
                         ("manager_feedback.json",
                          manager), ("other_feedback.json", other),
-                        ("previous_feedback.json", previous), ("self_feedback.json", self_feedback),
+                        ("previous_feedback.json",
+                         previous), ("self_feedback.json", self_feedback),
                         ("notes.json", notes),
                         ("data.json", data), ("slack.json",
                                               slack), ("observations_brief.json", observations_brief),
@@ -408,9 +414,7 @@ def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
                                                                               step_change_brief),
                         ("step_change_content.json", step_change_content),
                         ("work_impact_brief.json", work_impact_brief), (
-                            "work_impact_content.json", work_impact_content),
-                        ("earlier_work_brief.json", earlier_work_brief),
-                        ("earlier_work_content.json", earlier_work_content)):
+                            "work_impact_content.json", work_impact_content)):
         if value is not None:
             with open(os.path.join(folder, prep, name), "w", encoding="utf-8") as f:
                 json.dump(value, f)
@@ -424,5 +428,4 @@ def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
             f.write(make_report.render(
                 person, data, os.path.join(
                     folder, prep), observations_content or OBSERVATIONS_CONTENT,
-                step_change_content or STEP_CHANGE_CONTENT, work_impact_content or WORK_IMPACT_CONTENT,
-                earlier_work_content or EARLIER_WORK_CONTENT))
+                step_change_content or STEP_CHANGE_CONTENT, work_impact_content or WORK_IMPACT_CONTENT))

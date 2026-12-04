@@ -15,7 +15,7 @@ import os
 import statistics
 from collections import Counter
 
-from common import (BINS_PER_DECADE, calendar_week, calendar_weeks, latest_day, newest_key, DATA, FOCUS_SHARE, MAX_GROUPS, OBSERVATION_HEADINGS, SUMMARY_FILES, SUMMARY_PARTS, VALUED_PARTS, VALUES, PREVIOUS_ID, point_id, project_of, PERSON, WORK_LISTS, company_names, epic_of, jira_search_url, pull_search_url, period_days, prep_dir, raw_work_problems,
+from common import (BINS_PER_DECADE, calendar_week, calendar_weeks, latest_day, newest_key, DATA, FOCUS_SHARE, MAX_GROUPS, OBSERVATION_HEADINGS, SUMMARY_FILES, SUMMARY_PARTS, VALUED_PARTS, VALUES, PREVIOUS_ID, SELF_ID, point_id, project_of, PERSON, WORK_LISTS, company_names, epic_of, jira_search_url, pull_search_url, period_days, prep_dir, raw_work_problems,
                     is_sub_task, read_json, read_raw_work, work_items, write_prep_file)
 
 # The searches data.json links to, by what they find: each list's, and the
@@ -64,8 +64,8 @@ def build(raws, person, summaries, values):
     with its calendar week, by calendar_week(), as its search may span only
     part of one; observations, the points of `summaries`' current manager
     feedback, other feedback, notes and Slack, by observations(), with `values`, the company's;
-    previous, the previous feedback, by baseline_parts(), null when it has
-    no points."""
+    previous, the previous feedback, and self, the self-reflection, each by
+    feedback_parts(), null when it has no points."""
     weeks = calendar_weeks(person["start"], person["end"])
     data: dict = {"weeks": weeks}
     for source, raw in raws.items():
@@ -76,7 +76,8 @@ def build(raws, person, summaries, values):
         data[source] = {
             **lists, **source_facts(source, lists, weeks), **search_urls(source, raw)}
     data["observations"] = observations(summaries, values)
-    data["previous"] = baseline_parts(summaries["previous"])
+    data["previous"] = feedback_parts(summaries["previous"], PREVIOUS_ID)
+    data["self"] = feedback_parts(summaries["self"], SELF_ID)
     return data
 
 
@@ -162,16 +163,16 @@ def newest(dated):
     return sorted(dated, key=lambda item: newest_key(item["date"]), reverse=True)
 
 
-def baseline_parts(summary):
+def feedback_parts(summary, prefix):
     """{part: points}: each part of SUMMARY_PARTS of `summary`, the previous
-    feedback the period is compared with, each point with its id, by
-    numbered(), after PREVIOUS_ID, its text and, in VALUED_PARTS, its values;
-    null when it has no points, as there is then nothing to compare."""
+    feedback or the self-reflection, each point with its id, by numbered(),
+    after `prefix`, its text and, in VALUED_PARTS, its values; null when it
+    has no points, as there is then nothing to compare or cite."""
     if not any(summary.values()):
         return None
     return {part: numbered([{"point": summary_text(point), **({"values": point["values"]}
                                                               if part in VALUED_PARTS else {})}
-                            for point in summary[part]], part, PREVIOUS_ID)
+                            for point in summary[part]], part, prefix)
             for part in SUMMARY_PARTS}
 
 

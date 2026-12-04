@@ -30,7 +30,7 @@ class FinishReportTest(unittest.TestCase):
         # for missing, expected problems, or a text in them): nothing written
         # while one is missing or breaks a rule, each problem naming its file
         # and field.
-        files = ("work_impact_content", "earlier_work_content",
+        files = ("work_impact_content",
                  "observations_content", "step_change_content")
         cases = [("all missing", dict.fromkeys(files),
                   [f"{name} is missing: write it, as the {task} task says"
@@ -38,9 +38,7 @@ class FinishReportTest(unittest.TestCase):
                  ("the step change missing", {"step_change_content": None},
                   ["step_change_content.json is missing: write it, as the step-change task says"]),
                  ("the work and its impact breaking a rule",
-                  {"work_impact_content": {"initiatives": []}}, "with at least one initiative"),
-                 ("the work before the period breaking a rule",
-                  {"earlier_work_content": {"bullets": []}}, "earlier_work_content.json"),
+                  {"work_impact_content": {"initiatives": [], "earlier": []}}, "with at least one initiative"),
                  ("a summary breaking a rule",
                   {"observations_content": {**OBSERVATIONS_CONTENT,
                                             "going_well": {"values": {}, "also": None}}},

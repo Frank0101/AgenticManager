@@ -9,7 +9,7 @@ import os
 
 from build_data import data_problems
 from check_report import report_problems
-from common import (CHART_FILES, CHARTS_DIR, DATA, EARLIER_WORK_CONTENT, FEEDBACK_FILES, OBSERVATIONS_CONTENT, PERSON,
+from common import (CHART_FILES, CHARTS_DIR, DATA, FEEDBACK_FILES, OBSERVATIONS_CONTENT, PERSON,
                     RAW_DIR, SOURCES, STEP_CHANGE_CONTENT, SUMMARY_FILES, VALUES, WORK_IMPACT_CONTENT, agent_files,
                     company_names, expected_files, feedback_problems, folder_problem, person_problems, prep_dir,
                     read_json, read_raw_work, report_name, sources_problems, summary_problems)
@@ -75,5 +75,5 @@ def check_prep(prep, today=None):
             errors += [f"{report}: {problem}" for problem in report_problems(
                 f.read(
                 ), read[DATA], summaries, values, folder, read[OBSERVATIONS_CONTENT],
-                read[STEP_CHANGE_CONTENT], read[WORK_IMPACT_CONTENT], read[EARLIER_WORK_CONTENT])]
+                read[STEP_CHANGE_CONTENT], read[WORK_IMPACT_CONTENT])]
     return {"ok": not errors, "errors": errors}

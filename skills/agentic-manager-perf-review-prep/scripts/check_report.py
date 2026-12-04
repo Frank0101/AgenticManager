@@ -1,4 +1,4 @@
-"""Checks a prep's report against data.json: that it shows the person's work and its impact, work_impact_content.json's, each initiative with its evidence as data.json holds it, the most recent first, and the work before the period, earlier_work_content.json's, then every GitHub and Jira figure, each main focus, the charts' series and the Notion pages created as the items give them, the observations' points, going well, to improve and context, as the summaries give them, each folded under observations_content.json's summary of its value, the rest folded last, then the step change, step_change_content.json's, as it reads against the previous feedback and the period's points.
+"""Checks a prep's report against data.json: that it shows the person's work and its impact, work_impact_content.json's, each initiative with its evidence as data.json holds it, the most recent first, and the earlier work, with the points it cites, then every GitHub and Jira figure, each main focus, the charts' series and the Notion pages created as the items give them, the observations' points, going well, to improve and context, as the summaries give them, each folded under observations_content.json's summary of its value, the rest folded last, then the step change, step_change_content.json's, as it reads against the previous feedback and the period's points.
 
 It reads each figure back from the report and works it out again from the
 items, apart from data.json's facts and from make_report.py, with which it
@@ -10,8 +10,8 @@ from datetime import date, timedelta
 import html
 import re
 
-from common import (ALSO, OTHER_POINTS, EARLIER_WORK_CONTENT, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, NOTION_KEY, BINS_PER_DECADE, CHART_IMAGE, CHARTS_DIR, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, GITHUB_CELLS, JIRA_CELLS, MAX_GROUPS, NO_VALUE,
-                    PAGES_HEADING, PREVIOUS_ID, NOT_RAISED, STEP_CHANGE_CONTENT, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, SUMMARY_PARTS, VALUED_PARTS, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, average_text, details_text, link_href, period_points, point_id, reference_text, project_of, repo_code, repos_text, size_text, types_text,
+from common import (ALSO, CITED_FEEDBACKS, OTHER_POINTS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, NOTION_KEY, BINS_PER_DECADE, CHART_IMAGE, CHARTS_DIR, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, GITHUB_CELLS, JIRA_CELLS, MAX_GROUPS, NO_VALUE,
+                    PAGES_HEADING, PREVIOUS_ID, SELF_ID, NOT_RAISED, STEP_CHANGE_CONTENT, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, SUMMARY_PARTS, VALUED_PARTS, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, average_text, details_text, link_href, period_points, point_id, reference_text, project_of, repo_code, repos_text, size_text, types_text,
                     week_text)
 
 # The report's sections, in order, each where its heading starts it, the
@@ -81,7 +81,7 @@ CHART = re.compile(rf"<td>{CHART_IMAGE.pattern}</td>")
 
 
 def report_problems(report, data, summaries, values, folder, observations_content, step_change_content,
-                    work_impact_content, earlier_work_content=None):
+                    work_impact_content):
     """Why `report`, the report's text, doesn't show `data`, data.json, and
     `summaries`, the current manager feedback, the other feedback, the previous
     feedback, the notes' summary and Slack's, by SUMMARY_FILES' names,
@@ -92,8 +92,7 @@ def report_problems(report, data, summaries, values, folder, observations_conten
     link relative to `folder`, the report's, each table under its summary in
     `observations_content`, observations_content.json, the step change, `step_change_content`,
     step_change_content.json, and first the work and its impact, `work_impact_content`,
-    work_impact_content.json, with the work before the period,
-    `earlier_work_content`, earlier_work_content.json, when there is any."""
+    work_impact_content.json, in the period and earlier."""
     sections = SECTION.split(report)
     if tuple(sections[1::3]) != SECTION_HEADINGS:
         return ["the report must have its Work and impact section, then its Observations one, its Step change one, "
@@ -103,8 +102,7 @@ def report_problems(report, data, summaries, values, folder, observations_conten
     work_marked, step_marked = (
         sections[2::3][index] is not None for index in (0, 2))
     span = (data["weeks"][0][0], data["weeks"][-1][1])
-    problems = _work_impact_problems(work_text, work_marked, data, work_impact_content, earlier_work_content,
-                                     folder) + \
+    problems = _work_impact_problems(work_text, work_marked, data, work_impact_content, folder) + \
         _jira_problems(jira_text, data["jira"], data["weeks"]) + \
         _github_problems(github_text, data["github"], data["weeks"]) + \
         _notion_problems(notion_text, data["notion"], span)
@@ -123,7 +121,7 @@ def report_problems(report, data, summaries, values, folder, observations_conten
 
 # Work and impact.
 
-def _work_impact_problems(text, marked, data, work_impact_content, earlier_work_content, folder):
+def _work_impact_problems(text, marked, data, work_impact_content, folder):
     """Why `text`, the report's work and its impact, its heading marked as
     the agent's or not, doesn't show `work_impact_content`,
     work_impact_content.json, empty when it does: its heading marked, its
@@ -131,9 +129,10 @@ def _work_impact_problems(text, marked, data, work_impact_content, earlier_work_
     the latest day of its evidence, worked out again from `data`, data.json's
     items and points, undated last, each with its table, folded, of its
     evidence, in the order it cites it, as the observations' tables: a point's text, source, references, a note's relative to
-    `folder`, and id; an item's title, kind, link by its key, and no id;
-    then, with `earlier_work_content`, earlier_work_content.json, a divider
-    and its bullets under EARLIER_WORK_HEADING, else nothing more."""
+    `folder`, and id, a feedback's – for its references; an item's title,
+    kind, link by its key, and no id; then, with earlier work, a divider, its
+    bullets under EARLIER_WORK_HEADING and one table, folded, of the points
+    they cite, in the order first cited, else nothing more."""
     if not marked or _subtitle(text) != WORK_IMPACT_SUBTITLE:
         return [f"the report's Work and impact must have its heading marked as the agent's, then its subtitle, "
                 f"{WORK_IMPACT_SUBTITLE}: run finish_report.py again"]
@@ -166,6 +165,13 @@ def _work_impact_problems(text, marked, data, work_impact_content, earlier_work_
                       (links, "" if links else "–"), key)
         days[key] = max((item["date"]
                         for item in point["evidence"] if item["date"]), default=None)
+    # The two feedbacks' points, numbered again from their parts, undated.
+    for name, prefix in (("previous", PREVIOUS_ID), ("self", SELF_ID)):
+        for part, points in (data[name] or {}).items():
+            for number, point in enumerate(points, 1):
+                key = point_id(part, number, prefix)
+                items[key], days[key] = (
+                    point["point"], CITED_FEEDBACKS[name], ([], "–"), key), None
 
     def latest(initiative):
         found = [days[item] for item in initiative["evidence"] if days[item]]
@@ -188,12 +194,19 @@ def _work_impact_problems(text, marked, data, work_impact_content, earlier_work_
         if shown != expected or summary != details_text(len(expected), ("item", "items")):
             return [f"the report's Work and impact evidence of {initiative['title']} doesn't show data.json's items "
                     "and points: run finish_report.py again"]
-    # What follows the initiatives: the work before the period, or nothing.
-    if body.rsplit("</details>", 1)[-1].strip() or (
-            ("\n".join(f"- {bullet.strip()}" for bullet in earlier_work_content["bullets"])
-             if earlier_work_content else None) != (tail.strip() if tail else None)):
-        return [f"the report's {EARLIER_WORK_HEADING} doesn't show {EARLIER_WORK_CONTENT}'s bullets: run "
-                "finish_report.py again"]
+    # What follows the initiatives: the earlier work, or nothing.
+    earlier, fold = work_impact_content["earlier"], FOLD.fullmatch(
+        tail.strip()) if tail else None
+    cited = [items[key] for key in dict.fromkeys(
+        key for bullet in earlier for key in bullet["evidence"])]
+    if body.rsplit("</details>", 1)[-1].strip() or bool(earlier) != bool(tail) or (earlier and not (
+            fold and fold[1].strip() == "\n".join(
+                f"- {bullet['text'].strip()}" for bullet in earlier)
+            and fold[2] == details_text(len(cited), ("item", "items"))
+            and [(html.unescape(title), source, _reference(reference), number)
+                 for title, source, reference, number in PLAIN_ROW.findall(fold[3])] == cited)):
+        return [f"the report's {EARLIER_WORK_HEADING} doesn't show work_impact_content.json's earlier work and the "
+                "points it cites: run finish_report.py again"]
     return []
 
 # Jira.

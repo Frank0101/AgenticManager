@@ -233,17 +233,17 @@ class BuildDataTest(unittest.TestCase):
                          [("G1", "g", "manager", None, []), ("I1", "i", "manager", None, []),
                           ("C1", "c", "manager", None, [])])
 
-    def test_baselines(self):
-        # The previous feedback, which the step change compares with the
-        # period: its points with ids by part and place, prefixed P-, a context
-        # point's text alone; null when it has no points.
+    def test_feedback_parts(self):
+        # The previous feedback or the self-reflection: its points with ids
+        # by part and place, after the prefix given, a context point's text
+        # alone; null when it has no points.
         empty = {"going_well": [], "to_improve": [], "context": []}
         feedback = {"going_well": [], "to_improve": [{"point": "b", "values": ["Teamwork"]}],
                     "context": ["b context"]}
-        self.assertEqual(build_data.baseline_parts(feedback),
-                         {"going_well": [], "to_improve": [{"id": "P-I1", "point": "b", "values": ["Teamwork"]}],
-                          "context": [{"id": "P-C1", "point": "b context"}]})
-        self.assertIsNone(build_data.baseline_parts(empty))
+        self.assertEqual(build_data.feedback_parts(feedback, "S-"),
+                         {"going_well": [], "to_improve": [{"id": "S-I1", "point": "b", "values": ["Teamwork"]}],
+                          "context": [{"id": "S-C1", "point": "b context"}]})
+        self.assertIsNone(build_data.feedback_parts(empty, "P-"))
 
     def test_model_fixtures(self):
         # name: (a model the report's tests use, worked out by hand): its

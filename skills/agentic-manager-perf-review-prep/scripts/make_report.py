@@ -1,34 +1,31 @@
-"""Writes a prep's report, <Person>_Review_Prep.md, from data.json, work_impact_content.json, earlier_work_content.json, observations_content.json and step_change_content.json: the person's work and its impact, in the period and before it, then the observations, going well and to improve by company value, then the context, then the step change from the previous feedback, each table under its summary, then the person's GitHub, Jira and Notion figures.
+"""Writes a prep's report, <Person>_Review_Prep.md, from data.json, work_impact_content.json, observations_content.json and step_change_content.json: the person's work and its impact, in the period and earlier, then the observations, going well and to improve by company value, then the context, then the step change from the previous feedback, each table under its summary, then the person's GitHub, Jira and Notion figures.
 
 Every figure is one of data.json's facts, and every link one of its search
 addresses, so the report can't count differently from the model; the charts
 it shows are make_charts.py's.
 """
-from common import (ALSO, OTHER_POINTS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, CHARTS_DIR, EPICS_CHART, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, FOLDER_NAME, GITHUB_CELLS, HEADINGS, JIRA_CELLS, NO_VALUE, PAGES_HEADING, REPOS_CHART,
-                    NOT_RAISED, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, VALUED_PARTS, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, work_evidence, chart_image, html_table, period_points, baseline_points, average_text, details_text, esc, link_href, reference_text, number, prep_dir, report_name, repo_code, repos_text, shown, size_text, types_text, week_text,
+from common import (ALSO, CITED_FEEDBACKS, OTHER_POINTS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, CHARTS_DIR, EPICS_CHART, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, FOLDER_NAME, GITHUB_CELLS, HEADINGS, JIRA_CELLS, NO_VALUE, PAGES_HEADING, REPOS_CHART,
+                    NOT_RAISED, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, VALUED_PARTS, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, work_evidence, chart_image, html_table, period_points, feedback_points, average_text, details_text, esc, link_href, reference_text, number, prep_dir, report_name, repo_code, repos_text, shown, size_text, types_text, week_text,
                     write_output_file)
 
 
-def write_report(prep, person, data, observations_content, step_change_content, work_impact_content,
-                 earlier_work_content):
+def write_report(prep, person, data, observations_content, step_change_content, work_impact_content):
     """Write the prep `prep`'s report from `person`, its person.json, `data`,
     its data.json, `observations_content`, its observations_content.json, `step_change_content`, its
-    step_change_content.json, `work_impact_content`, its work_impact_content.json, and
-    `earlier_work_content`, its earlier_work_content.json; returns its path."""
+    step_change_content.json, and `work_impact_content`, its
+    work_impact_content.json; returns its path."""
     path, _ = write_output_file(FOLDER_NAME, f"{prep}/{report_name(prep)}",
                                 render(person, data, prep_dir(prep), observations_content, step_change_content,
-                                       work_impact_content, earlier_work_content).encode("utf-8"))
+                                       work_impact_content).encode("utf-8"))
     return path
 
 
 # The report.
 
-def render(person, data, folder, observations_content, step_change_content, work_impact_content,
-           earlier_work_content=None):
+def render(person, data, folder, observations_content, step_change_content, work_impact_content):
     """The report's text: the person and the period, then their work and its
-    impact, `work_impact_content`, work_impact_content.json, with the work
-    before the period, `earlier_work_content`, earlier_work_content.json,
-    when there is any, as a calibration starts from it, then the Observations,
+    impact, `work_impact_content`, work_impact_content.json, in the period
+    and earlier, as a calibration starts from it, then the Observations,
     under OBSERVATIONS_SUBTITLE, what is going well, what to improve and the
     context, each summarised as
     `observations_content`, observations_content.json, says, then the step change, `step_change_content`,
@@ -42,7 +39,7 @@ def render(person, data, folder, observations_content, step_change_content, work
     return "\n".join([f"# {person['person']}: performance review prep", "",
                       f"Period: {shown(person['start'], person['end'])}", "",
                       *work_impact_section(work_impact_content,
-                                           data, folder, earlier_work_content), "", "## Observations", "",
+                                           data, folder), "", "## Observations", "",
                       OBSERVATIONS_SUBTITLE, "", *observations_section(data["observations"],
                                                                        folder, observations_content), "",
                       *step_change_section(step_change_content, data["observations"],
@@ -55,7 +52,7 @@ def render(person, data, folder, observations_content, step_change_content, work
                       *notion_section(data["notion"])]) + "\n"
 
 
-def work_impact_section(work_impact_content, data, folder, earlier_work_content):
+def work_impact_section(work_impact_content, data, folder):
     """The work and its impact's lines: its heading, marked as the agent's,
     its subtitle, the script's, then, under WORK_PERIOD_HEADING, each initiative of
     `work_impact_content`, in its order, its title a heading over its impact,
@@ -64,17 +61,20 @@ def work_impact_section(work_impact_content, data, folder, earlier_work_content)
     order it cites it, by its item in `data`, data.json, as work_evidence()
     gives it, laid out as the observations' tables: a point's text, source,
     references, as its own row gives them, a note's linked relative to
-    `folder`, and id; an item's title, its kind, its link by its key, and no
-    id; then, with `earlier_work_content`, a divider and, under
-    EARLIER_WORK_HEADING, its bullets, which cite nothing."""
+    `folder`, and id, a feedback's – for its references; an item's title,
+    its kind, its link by its key, and no id; then, with earlier work, a
+    divider and, under EARLIER_WORK_HEADING, its bullets, then one table,
+    folded, of every point they cite, in the order first cited."""
     index, points = work_evidence(data), period_points(data["observations"])
 
     def row(key):
         item = index[key]
-        if item["kind"] == "point":
-            point = points[key][1]
+        if key in points:
             return (f'<td>{esc(item["title"])}</td><td>{OBSERVATION_SOURCES[item["source"]]}</td>'
-                    f'<td>{reference(point, folder)}</td><td>{key}</td>')
+                    f'<td>{reference(points[key][1], folder)}</td><td>{key}</td>')
+        if item["kind"] == "point":
+            return (f'<td>{esc(item["title"])}</td><td>{CITED_FEEDBACKS[item["source"]]}</td>'
+                    f'<td>–</td><td>{key}</td>')
         return (f'<td>{esc(item["title"])}</td><td>{WORK_KINDS[item["kind"]]}</td>'
                 f'<td><a href="{esc(item["link"])}">{esc(item["key"])}</a></td><td>–</td>')
     heads = table_heads(
@@ -86,10 +86,14 @@ def work_impact_section(work_impact_content, data, folder, earlier_work_content)
         lines += ["", f"#### {esc(initiative['title'])}", "", f"*{initiative['impact'].strip()}*",
                   "", initiative["paragraph"].strip(), "",
                   *folded(details_text(len(rows), ("item", "items")), heads, rows)]
-    earlier = (["", "---", "", f"### {EARLIER_WORK_HEADING}", "",
-                *(f"- {bullet.strip()}" for bullet in earlier_work_content["bullets"])]
-               if earlier_work_content else [])
-    return [*lines, *earlier]
+    earlier = work_impact_content["earlier"]
+    if earlier:
+        rows = [row(key) for key in dict.fromkeys(
+            key for bullet in earlier for key in bullet["evidence"])]
+        lines += ["", "---", "", f"### {EARLIER_WORK_HEADING}", "",
+                  *(f"- {bullet['text'].strip()}" for bullet in earlier), "",
+                  *folded(details_text(len(rows), ("item", "items")), heads, rows)]
+    return lines
 
 
 def folded(summary, heads, rows):
@@ -206,7 +210,7 @@ def step_change_rows(rows, observations, previous, folder):
     by change, in the order of STEP_CHANGES, then by the previous point's order,
     those with none last, in the order given."""
     point_field, change_field, _ = STEP_CHANGE_ROW
-    points, period = baseline_points(previous), period_points(observations)
+    points, period = feedback_points(previous), period_points(observations)
     order = [*points, None]
     ordered = sorted(rows, key=lambda row: (list(STEP_CHANGES).index(row[change_field]),
                                             order.index(row[point_field])))
