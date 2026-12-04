@@ -40,25 +40,22 @@ PAGE_ROW = re.compile(GROUP_CELL + r'<td><a href="([^"]+)">([^<]*)</a></td>'
                       r'<td>([^<]*)</td></tr>')
 # An Observations part: its heading and what follows it, up
 # to the next part; a valued point's row, in the points no summary covers:
-# its value's cell, then the second value it names, its text, its source,
-# its reference and its id; and, under a value's summary, the same without
+# its value's cell, then the second value it names, its text, its source
+# and its reference; and, under a value's summary, the same without
 # the value's cell.
 OBSERVATION_PART = re.compile(
     r"^### ([^\n<]+?)(?: <sup[^\n]*)?\n((?:(?!^### ).)*)", re.M | re.S)
-OBSERVATION_ROW = re.compile(GROUP_CELL + r'<td>([^<]*)</td><td>([^<]*)</td><td>([^<]*)</td>'
-                             r'<td>(.*?)</td><td>([^<]*)</td></tr>')
-VALUE_ROW = re.compile(r'<tr valign="top"><td>([^<]*)</td><td>([^<]*)</td><td>([^<]*)</td>'
-                       r'<td>(.*?)</td><td>([^<]*)</td></tr>')
-# A row of a point or an item alone, not grouped and naming no second value:
-# a context point's, one under no value's, or an initiative's evidence: its
-# text or title, its source or kind, its references or link and its id.
+_VALUE_CELLS = r'<td>([^<]*)</td><td>([^<]*)</td><td>([^<]*)</td><td>(.*?)</td></tr>'
+OBSERVATION_ROW = re.compile(GROUP_CELL + _VALUE_CELLS)
+VALUE_ROW = re.compile(r'<tr valign="top">' + _VALUE_CELLS)
+# A row of three cells: a point or an item alone, not grouped and naming no
+# second value, a context point's, one under no value's, or an initiative's
+# evidence: its text or title, its source or kind and its references or link;
+# or a step change row: its baseline point, its kind and its evidence.
 PLAIN_ROW = re.compile(
-    r'<tr valign="top"><td>([^<]*)</td><td>([^<]*)</td><td>(.*?)</td><td>([^<]*)</td></tr>')
-# A step change row: its baseline point, its kind and its evidence, each
-# cited point's text, then its source and reference in brackets, one to a
-# line.
-CHANGE_ROW = re.compile(
     r'<tr valign="top"><td>([^<]*)</td><td>([^<]*)</td><td>(.*?)</td></tr>')
+# A point a step change row's evidence cites, one to a line: its text, then
+# its source and reference in brackets.
 CITED = re.compile(
     rf"(.*) \(({'|'.join(map(re.escape, OBSERVATION_SOURCES.values()))})(?:: (.*))?\)", re.S)
 LINK = re.compile(r'<a href="([^"]+)">([^<]*)</a>')
@@ -128,9 +125,9 @@ def _work_impact_problems(text, marked, data, work_impact_content, folder):
     subtitle, under WORK_PERIOD_HEADING each initiative's title, impact line and paragraph, the most recent first by
     the latest day of its evidence, worked out again from `data`, data.json's
     items and points, undated last, each with its table, folded, of its
-    evidence, in the order it cites it, as the observations' tables: a point's text, source, references, a note's relative to
-    `folder`, and id, a feedback's – for its references; an item's title,
-    kind, link by its key, and no id; then, with earlier work, a divider, its
+    evidence, in the order it cites it, as the observations' tables: a point's text, source, references, a note's linked relative to
+    `folder`, a feedback's – for its references; an item's title,
+    kind and link by its key; then, with earlier work, a divider, its
     bullets under EARLIER_WORK_HEADING and one table, folded, of the points
     they cite, in the order first cited, else nothing more."""
     if not marked or _subtitle(text) != WORK_IMPACT_SUBTITLE:
@@ -143,7 +140,7 @@ def _work_impact_problems(text, marked, data, work_impact_content, folder):
     # reported it too, and its day the latest any entry gives it.
     def seen(link, title, key, kind, day):
         if link not in items or kind == WORK_KINDS["epic"]:
-            items[link] = (title, kind, ([(link, key)], ""), "–")
+            items[link] = (title, kind, ([(link, key)], ""))
         days[link] = max(days.get(link) or "", day or "") or None
     for issue in (*data["jira"]["created"], *data["jira"]["resolved"]):
         seen(issue["url"], issue["title"], issue["key"],
@@ -162,7 +159,7 @@ def _work_impact_problems(text, marked, data, work_impact_content, folder):
         links = [(link_href(item["link"], folder), reference_text(point["source"], item))
                  for item in point["evidence"]]
         items[key] = (point["point"], source,
-                      (links, "" if links else "–"), key)
+                      (links, "" if links else "–"))
         days[key] = max((item["date"]
                         for item in point["evidence"] if item["date"]), default=None)
     # The two feedbacks' points, numbered again from their parts, undated.
@@ -171,7 +168,7 @@ def _work_impact_problems(text, marked, data, work_impact_content, folder):
             for number, point in enumerate(points, 1):
                 key = point_id(part, number, prefix)
                 items[key], days[key] = (
-                    point["point"], CITED_FEEDBACKS[name], ([], "–"), key), None
+                    point["point"], CITED_FEEDBACKS[name], ([], "–")), None
 
     def latest(initiative):
         found = [days[item] for item in initiative["evidence"] if days[item]]
@@ -187,11 +184,13 @@ def _work_impact_problems(text, marked, data, work_impact_content, folder):
                        for (_, prose, *_), initiative in zip(found, initiatives))):
         return ["the report's Work and impact doesn't show work_impact_content.json's initiatives, the most recent "
                 "first: run set_work_impact.py, then finish_report.py, again"]
+
+    def evidence(table):
+        return [(html.unescape(title), source, _reference(reference))
+                for title, source, reference in PLAIN_ROW.findall(table)]
     for (_, _, summary, table), initiative in zip(found, initiatives):
         expected = [items[reference] for reference in initiative["evidence"]]
-        shown = [(html.unescape(title), source, _reference(reference), number)
-                 for title, source, reference, number in PLAIN_ROW.findall(table)]
-        if shown != expected or summary != details_text(len(expected), ("item", "items")):
+        if evidence(table) != expected or summary != details_text(len(expected), ("item", "items")):
             return [f"the report's Work and impact evidence of {initiative['title']} doesn't show data.json's items "
                     "and points: run finish_report.py again"]
     # What follows the initiatives: the earlier work, or nothing.
@@ -203,8 +202,7 @@ def _work_impact_problems(text, marked, data, work_impact_content, folder):
             fold and fold[1].strip() == "\n".join(
                 f"- {bullet['text'].strip()}" for bullet in earlier)
             and fold[2] == details_text(len(cited), ("item", "items"))
-            and [(html.unescape(title), source, _reference(reference), number)
-                 for title, source, reference, number in PLAIN_ROW.findall(fold[3])] == cited)):
+            and evidence(fold[3]) == cited)):
         return [f"the report's {EARLIER_WORK_HEADING} doesn't show work_impact_content.json's earlier work and the "
                 "points it cites: run finish_report.py again"]
     return []
@@ -470,8 +468,8 @@ def _observations_problems(text, summaries, values, folder, observations_content
         cited |= {point_id(part, number): (row[1], *row[3:]) if part in VALUED_PARTS else row
                   for number, row in enumerate(expected, 1)}
         table = parts.get(heading)
-        blocks = _observation_blocks(part, [(*row, point_id(part, number)) for number, row in enumerate(expected, 1)],
-                                     observations_content[part])
+        blocks = _observation_blocks(
+            part, expected, observations_content[part])
         shown = _shown_blocks(table) if table is not None else None
         if shown is None or [block[1:] for block in shown] != [block[1:] for block in blocks]:
             return [f"the report's {heading} points don't show the summaries': run finish_report.py again"], cited
@@ -483,11 +481,11 @@ def _observations_problems(text, summaries, values, folder, observations_content
 def _observation_blocks(part, rows, summaries):
     """Each block of `part` as the report should show it, (text, fold, rows):
     its summary, what its fold says and its rows, each as _shown_blocks() reads
-    it, from `rows`, the part's table worked out here, each ending with its
-    id, and `summaries`, observations_content.json's for it. Context is one
-    block; a valued part a block for each value it summarises, in the rows'
-    order, its name a heading over its summary, then, under ALSO, its summary, if any,
-    over the points under no value, then the points no summary covers, under
+    it, from `rows`, the part's table worked out here, and `summaries`,
+    observations_content.json's for it. Context is one block; a valued part
+    a block for each value it summarises, in the rows' order, its name a
+    heading over its summary, then, under ALSO, its summary, if any, over
+    the points under no value, then the points no summary covers, under
     OTHER_POINTS, grouped by value."""
     if not rows:
         return []
@@ -515,25 +513,25 @@ def _observation_blocks(part, rows, summaries):
 def _shown_blocks(table):
     """Each block of an Observations part, `table`, as the report shows it,
     (text, fold, rows): what comes before its fold, what the fold says and
-    its rows, each its cells, a reference read by _reference(), then its id,
-    as many as its table's headings say: grouped by value, as (rows, spans),
-    the second value each names, or neither; None when anything but the
+    its rows, each its cells, a reference read by _reference(), as many as
+    its table's headings say: grouped by value, as (rows, spans), the second
+    value each names, or neither; None when anything but the
     divider before the next part follows the last fold."""
     if table.rsplit("</details>", 1)[-1].strip() not in ("", "---"):
         return None
     blocks = []
     for text, fold, rows in FOLD.findall(table):
         columns = rows.split("</tr>", 1)[0].count("<th")
-        if columns == 6:
+        if columns == 5:
             found, spans = _grouped_rows(OBSERVATION_ROW, rows)
-            shown = ([(group, html.unescape(point), html.unescape(second), source, *_reference(reference), number)
-                      for group, second, point, source, reference, number in found], spans)
-        elif columns == 5:
-            shown = [(html.unescape(point), html.unescape(second), source, *_reference(reference), number)
-                     for second, point, source, reference, number in VALUE_ROW.findall(rows)]
+            shown = ([(group, html.unescape(point), html.unescape(second), source, *_reference(reference))
+                      for group, second, point, source, reference in found], spans)
+        elif columns == 4:
+            shown = [(html.unescape(point), html.unescape(second), source, *_reference(reference))
+                     for second, point, source, reference in VALUE_ROW.findall(rows)]
         else:
-            shown = [(html.unescape(point), source, *_reference(reference), number)
-                     for point, source, reference, number in PLAIN_ROW.findall(rows)]
+            shown = [(html.unescape(point), source, *_reference(reference))
+                     for point, source, reference in PLAIN_ROW.findall(rows)]
         blocks.append((text.strip(), fold, shown))
     return blocks
 
@@ -565,7 +563,7 @@ def _step_change_section_problems(section, previous, cited, step_change_content)
                                   key=lambda row: (list(STEP_CHANGES).index(row[change_field]),
                                                    order.index(row[point_field])))]
     shown = [(html.unescape(point), change, _cited(evidence, NOT_RAISED))
-             for point, change, evidence in CHANGE_ROW.findall(text)]
+             for point, change, evidence in PLAIN_ROW.findall(text)]
     details = FOLD.search(text)
     if not marked or step_change_content["summary"].strip() not in text.split("<details>", 1)[0]:
         return [f"the report's step change summary isn't {STEP_CHANGE_CONTENT}'s: run finish_report.py again"]

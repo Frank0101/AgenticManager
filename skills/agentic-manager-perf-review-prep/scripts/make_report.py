@@ -61,8 +61,8 @@ def work_impact_section(work_impact_content, data, folder):
     order it cites it, by its item in `data`, data.json, as work_evidence()
     gives it, laid out as the observations' tables: a point's text, source,
     references, as its own row gives them, a note's linked relative to
-    `folder`, and id, a feedback's – for its references; an item's title,
-    its kind, its link by its key, and no id; then, with earlier work, a
+    `folder`, a feedback's – for its references; an item's title,
+    its kind and its link by its key; then, with earlier work, a
     divider and, under EARLIER_WORK_HEADING, its bullets, then one table,
     folded, of every point they cite, in the order first cited."""
     index, points = work_evidence(data), period_points(data["observations"])
@@ -71,14 +71,14 @@ def work_impact_section(work_impact_content, data, folder):
         item = index[key]
         if key in points:
             return (f'<td>{esc(item["title"])}</td><td>{OBSERVATION_SOURCES[item["source"]]}</td>'
-                    f'<td>{reference(points[key][1], folder)}</td><td>{key}</td>')
+                    f'<td>{reference(points[key][1], folder)}</td>')
         if item["kind"] == "point":
             return (f'<td>{esc(item["title"])}</td><td>{CITED_FEEDBACKS[item["source"]]}</td>'
-                    f'<td>–</td><td>{key}</td>')
+                    '<td>–</td>')
         return (f'<td>{esc(item["title"])}</td><td>{WORK_KINDS[item["kind"]]}</td>'
-                f'<td><a href="{esc(item["link"])}">{esc(item["key"])}</a></td><td>–</td>')
+                f'<td><a href="{esc(item["link"])}">{esc(item["key"])}</a></td>')
     heads = table_heads(
-        ((ai_marked("Evidence"), 60), ("Source", 15), ("References", 20), ("ID", 5)))
+        ((ai_marked("Evidence"), 65), ("Source", 15), ("References", 20)))
     lines = [f"## {ai_marked(WORK_IMPACT_HEADING)}", "",
              WORK_IMPACT_SUBTITLE, "", f"### {WORK_PERIOD_HEADING}"]
     for initiative in work_impact_content["initiatives"]:
@@ -124,9 +124,8 @@ def observation_blocks(part, groups, summaries, folder):
     words, and the table of points folded under it, in small type, the most
     recent first, each with its source, its reference, – for a feedback,
     which has none, or a reading's evidence, the most recent first, each
-    linked to its note or message relative to `folder`, and its id, by
-    which the manager can name it. Context, whose `groups` are its points,
-    is one block, its summary over them all. A part of VALUED_PARTS, its
+    linked to its note or message relative to `folder`. Context, whose
+    `groups` are its points, is one block, its summary over them all. A part of VALUED_PARTS, its
     `groups` data.json's, is a block for each value `summaries`
     summarises, in its groups' order, its name a heading over its summary, its
     points beside the second value each names; then, under an ALSO heading over its summary,
@@ -137,16 +136,16 @@ def observation_blocks(part, groups, summaries, folder):
 
     def cells(point):
         return (f'<td>{esc(point["point"])}</td><td>{OBSERVATION_SOURCES[point["source"]]}</td>'
-                f'<td>{reference(point, folder)}</td><td>{point["id"]}</td>')
+                f'<td>{reference(point, folder)}</td>')
 
     def also_cells(point):
         return f'<td>{esc(point["also"] or "")}</td>' + cells(point)
     plain = table_heads(
-        ((ai_marked("Point"), 65), ("Source", 10), ("References", 20), ("ID", 5)))
+        ((ai_marked("Point"), 70), ("Source", 10), ("References", 20)))
     if part not in VALUED_PARTS:
         return [(summaries.strip(), details_text(len(groups)), plain, [cells(point) for point in groups])]
-    valued = table_heads(((ai_marked("Also"), 10), (ai_marked("Point"), 55), ("Source", 10),
-                          ("References", 20), ("ID", 5)))
+    valued = table_heads(((ai_marked("Also"), 10), (ai_marked("Point"), 60), ("Source", 10),
+                          ("References", 20)))
     blocks, also, rest = [], [], []
     for group in groups:
         if group["value"] in summaries["values"]:
@@ -164,8 +163,8 @@ def observation_blocks(part, groups, summaries, folder):
         rows = grouped_rows((esc(group["value"] or NO_VALUE),
                              [also_cells(point) for point in group["points"]])
                             for group in rest)
-        heads = table_heads(((ai_marked("Value"), 10), (ai_marked("Also"), 10), (ai_marked("Point"), 45),
-                             ("Source", 10), ("References", 20), ("ID", 5)))
+        heads = table_heads(((ai_marked("Value"), 10), (ai_marked("Also"), 10), (ai_marked("Point"), 50),
+                             ("Source", 10), ("References", 20)))
         blocks.append(("", details_text(len(rows), OTHER_POINTS), heads, rows))
     return blocks
 
