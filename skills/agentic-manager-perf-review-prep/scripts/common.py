@@ -218,7 +218,8 @@ PAGE_REFERENCE = "Page"
 # and the agent's sentence on how the person shows it, from every point of
 # going well and to improve that bears on it, the green first, then the red,
 # then the black, there for completeness: a value where the good and the
-# gaps balance, or with too little to judge. Each line's points fold under
+# gaps balance, or with too little to judge; within a dot, the line citing
+# the most points first. Each line's points fold under
 # it, as the observations' tables do, in the order it cites them; a green or
 # red line rests on at least one point of the period.
 VS_VALUES_HEADING = "VS Values"
@@ -886,14 +887,15 @@ def observations_content_problems(observations_content, data):
     return problems
 
 
-def vs_values_content_problems(vs_values, data):
+def vs_values_content_problems(vs_values, data, ordered=True):
     """Why `vs_values`, vs_values_content.json's, isn't a line for each of
     data.json's company values, in `data`, empty when it is, as
-    VS_VALUES_SHAPE: each value once, its dot one of DOTS, the green first,
-    then the red, then the black, its line of at most its MAX_WORDS words,
-    naming no id, and its evidence the period's points of going well and to
-    improve and the self-reflection's, each once, a green or red line citing
-    at least one of the period's, and the self-reflection only beside one."""
+    VS_VALUES_SHAPE: each value once, its dot one of DOTS, its line of at
+    most its MAX_WORDS words, naming no id, and its evidence the period's
+    points of going well and to improve and the self-reflection's, each
+    once, a green or red line citing at least one of the period's, and the
+    self-reflection only beside one; when `ordered`, the lines as
+    vs_values_order() orders them."""
     what = VS_VALUES_CONTENT
     if not (isinstance(vs_values, dict) and list(vs_values) == ["values"] and isinstance(vs_values["values"], list)
             and all(isinstance(line, dict) and sorted(line) == sorted(VS_VALUE_FIELDS)
@@ -932,11 +934,17 @@ def vs_values_content_problems(vs_values, data):
         elif not period & set(evidence) and (evidence or line["dot"] in ("green", "red")):
             problems.append(f"{field} rests on no point of the period: cite what in going well or to improve shows "
                             "it" + (", as the self-reflection only adds detail" if evidence else ""))
-    if not problems and [line["dot"] for line in lines] != sorted((line["dot"] for line in lines),
-                                                                  key=list(DOTS).index):
-        problems.append(
-            f"{what} must list the green values first, then the red, then the black")
+    if ordered and not problems and lines != vs_values_order(lines):
+        problems.append(f"{what} must list the green values first, then the red, then the black, each dot's by how "
+                        "many points they cite, the most first: record them with set_vs_values.py, which orders them")
     return problems
+
+
+def vs_values_order(lines):
+    """`lines`, VS Values', the green first, then the red, then the black,
+    each dot's by how many points it cites, the most first, those citing as
+    many in the order given."""
+    return sorted(lines, key=lambda line: (list(DOTS).index(line["dot"]), -len(line["evidence"])))
 
 
 def step_change_content_problems(step_change, data):

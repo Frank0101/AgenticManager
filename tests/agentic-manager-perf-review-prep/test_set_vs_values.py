@@ -29,8 +29,9 @@ class SetVsValuesTest(unittest.TestCase):
                 set_vs_values.set_vs_values(PREP, value)
         self.assertFalse(os.path.exists(
             os.path.join(folder, PREP, "vs_values_content.json")))
-        self.assertEqual(common.read_json(
-            set_vs_values.set_vs_values(PREP, VS_VALUES_CONTENT)), VS_VALUES_CONTENT)
+        # Given in any order, written as the report shows them.
+        self.assertEqual(common.read_json(set_vs_values.set_vs_values(
+            PREP, {"values": VS_VALUES_CONTENT["values"][::-1]})), VS_VALUES_CONTENT)
 
 
 if __name__ == "__main__":

@@ -439,7 +439,8 @@ class CommonTest(unittest.TestCase):
     def test_vs_values_content_problems(self):
         # name: (a change to the fixture's lines, expected in the problems,
         # or None for none): each company value once, its dot green, red or
-        # black, the green first, then the red, then the black, its line
+        # black, the green first, then the red, then the black, each dot's by
+        # how many points it cites, the most first, its line
         # within its words, naming no id, citing the points of going well
         # and to improve and the self-reflection's, each once, a green or red
         # line at least one of the period's, the self-reflection only beside
@@ -455,6 +456,10 @@ class CommonTest(unittest.TestCase):
                   "a line for each company value"),
                  ("an unknown dot", [
                   {**ownership, "dot": "yellow"}, teamwork], "dot must be one of"),
+                 ("two greens, the one citing more first", [
+                  ownership, {**teamwork, "dot": "green"}], None),
+                 ("two greens, the one citing fewer first", [{**teamwork, "dot": "green"}, ownership],
+                  "each dot's by how many points they cite, the most first"),
                  ("black before green", [{**teamwork, "dot": "black"}, ownership],
                   "the green values first, then the red, then the black"),
                  ("black before red", [teamwork, {**ownership, "dot": "red"}],

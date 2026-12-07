@@ -2,15 +2,16 @@
 
 The lines are checked against data.json, the company values and the points
 they cite, before anything is written, by the rule the final check
-applies, so a value left out, a line out of order or one that runs too long
-is refused while it is being written, not at the end. They are written
-whole each time, so a correction is one more call with every line.
+applies, so a value left out or a line that runs too long is refused while
+it is being written, not at the end; the script orders them, as an order is
+no judgement. They are written whole each time, so a correction is one more
+call with every line.
 """
 import argparse
 import json
 import os
 
-from common import (DATA, VS_VALUES_CONTENT, WORDS, prep_dir, read_json, stdin_json, vs_values_content_problems,
+from common import (DATA, VS_VALUES_CONTENT, WORDS, prep_dir, read_json, stdin_json, vs_values_content_problems, vs_values_order,
                     write_prep_file)
 
 INPUT = f"""Input, on stdin: a line for each company value, such as:
@@ -25,8 +26,9 @@ INPUT = f"""Input, on stdin: a line for each company value, such as:
      "evidence": ["G3"]}}]}}
   END_OF_INPUT
 
-  values       a line for each company value, each once, the green first, then
-               the red, then the black, each:
+  values       a line for each company value, each once, in any order: the
+               script orders them by dot, then by how many points they cite,
+               each:
     value      the value's name, as the brief gives it
     dot        green, red or black
     line       one sentence of about {WORDS["vs_value"]} words on how the person
@@ -41,12 +43,12 @@ Prints one line of JSON: path, vs_values_content.json's path."""
 
 def set_vs_values(prep, value):
     """Write `value`, the line on each company value, to the prep `prep`'s
-    vs_values_content.json, after checking it against its data.json; returns
-    the file's path. Exits, writing nothing, with every problem."""
+    vs_values_content.json, ordered by vs_values_order(), after checking it
+    against its data.json; returns the file's path. Exits, writing nothing, with every problem."""
     data = read_json(os.path.join(prep_dir(prep), DATA))
-    if problems := vs_values_content_problems(value, data):
+    if problems := vs_values_content_problems(value, data, ordered=False):
         raise SystemExit("; ".join(problems) + "\n\n" + INPUT)
-    return write_prep_file(prep, VS_VALUES_CONTENT, value)
+    return write_prep_file(prep, VS_VALUES_CONTENT, {"values": vs_values_order(value["values"])})
 
 
 def main(argv=None):
