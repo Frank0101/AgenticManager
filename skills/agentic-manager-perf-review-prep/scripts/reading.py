@@ -14,7 +14,7 @@ import os
 from dataclasses import dataclass
 from typing import Callable
 
-from common import (FOLDER_NAME, DESCRIPTION_WORDS, MAX_DESCRIPTION_WORDS, PERSON, PROTOCOL, POINT_LIMITS, RAW_DIR, SUMMARY_HELP,
+from common import (FOLDER_NAME, DESCRIPTION_WORDS, MAX_DESCRIPTION_WORDS, PERSON, PROTOCOL, POINT_LIMITS, RAW_DIR, summary_help,
                     SUMMARY_PARTS, VALUES, WEB_LINK, clear_folder, company_names, company_setting, days_between,
                     fill_protocol, is_point, json_text, latest_day, link_commands, newest_key, period_days, point_fields,
                     point_shape, prep_dir, read_json, script_command, stdin_json, submit_section, summary_problems,
@@ -187,7 +187,8 @@ def input_help(source, task=None):
     def shown(shape, command):
         example = "\n".join(f"  {line}" for line in shape.splitlines())
         return f"  python3 {source.script} submit --prep Jane-Doe_26-11-10{command} <<'END_OF_INPUT'\n{example}\n  END_OF_INPUT"
-    judge = (f"Input, on stdin, for the {source.what}'s summary:\n\n{shown(source.answer_shape, '')}\n\n{SUMMARY_HELP}\n"
+    judge = (f"Input, on stdin, for the {source.what}:\n\n{shown(source.answer_shape, '')}\n\n"
+             f"{summary_help('cites', 'the task lists them')}\n"
              + CITES_HELP.format(what=source.cites)
              + "\n\nEach part is a list of points, [] when there is nothing to keep.")
     if not source.readers:

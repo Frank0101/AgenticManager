@@ -101,11 +101,6 @@ VALUES = "values"
 # its absolute path, which the report links relative to its own folder, by
 # link_href().
 WEB_LINK = "https://"
-SUMMARY_HELP = "\n".join(
-    f"  {part:<11} {meaning}, each point "
-    + ('{"point": "...", "values": ["..."]}, values every company value it clearly shows or calls for, as rules.py prints '
-       f'them, at most {MAX_VALUES}, or [] when none fits' if part in VALUED_PARTS else "a sentence")
-    for part, meaning in SUMMARY_PARTS.items())
 # What the manager gives is one text each, summarised in the
 # same parts the same way, so only its file tells them apart: their current
 # feedback on the person; the other feedback the person got
@@ -782,6 +777,17 @@ def summary_problems(summary, what, values, days=None, undated_context=False):
                          for point in points if not {item["date"] for item in point["evidence"]} <= allowed
                          or len({item["link"] for item in point["evidence"]}) != len(point["evidence"])]
     return problems
+
+
+def summary_help(evidence, values):
+    """Each part of a summary, for a help: what it holds and how its points
+    are written, with `evidence`, the field naming what a point rests on, or
+    None, and `values`, where the company values are listed."""
+    return "\n".join(
+        f"  {part:<11} {meaning}, each point {point_shape(point_fields(part, evidence))}"
+        + (f", values every company value it clearly shows or calls for, as {values}, at most {MAX_VALUES}, or [] "
+           "when none fits" if part in VALUED_PARTS else "")
+        for part, meaning in SUMMARY_PARTS.items())
 
 
 def point_fields(part, evidence=None):

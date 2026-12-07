@@ -10,7 +10,7 @@ in the order given, so a correction is one more call with all of it.
 import argparse
 import json
 
-from common import (FEEDBACK_FILES, SUMMARY_HELP, VALUES, company_names, feedback_problems, prep_dir, stdin_json,
+from common import (FEEDBACK_FILES, summary_help, VALUES, company_names, feedback_problems, prep_dir, stdin_json,
                     write_prep_file)
 
 # What each kind is of, as the manager gives it.
@@ -29,7 +29,7 @@ the text summarised in its parts, such as:
   }
   END_OF_INPUT
 
-""" + SUMMARY_HELP + """
+""" + summary_help(None, "rules.py prints them") + """
 
 Each part is a list of points, [] when the text says nothing of it, all three
 when it says nothing of the person or isn't there yet.
