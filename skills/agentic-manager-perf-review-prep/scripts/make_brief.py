@@ -31,7 +31,7 @@ def write_briefs(prep):
     folder = prep_dir(prep)
     person, data = (read_json(os.path.join(folder, name))
                     for name in (PERSON, DATA))
-    return [write_prep_file(prep, OBSERVATIONS_BRIEF, build_brief(person, data)),
+    return [write_prep_file(prep, OBSERVATIONS_BRIEF, build_observations_brief(person, data)),
             write_prep_file(prep, STEP_CHANGE_BRIEF,
                             build_step_change_brief(person, data)),
             write_prep_file(prep, VS_VALUES_BRIEF,
@@ -40,7 +40,7 @@ def write_briefs(prep):
                             build_work_impact_brief(person, data))]
 
 
-def build_brief(person, data):
+def build_observations_brief(person, data):
     """The brief of the observations' recaps, from `person`, person.json, and
     `data`, data.json: the person, the company's values, each with its
     meaning, focus, the main focus of their pull requests and

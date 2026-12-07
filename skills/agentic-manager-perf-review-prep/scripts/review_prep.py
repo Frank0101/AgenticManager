@@ -10,7 +10,7 @@ import json
 import os
 
 from common import (add_prep_argument, DATA, FOLDER_NAME, PERSON, REVIEW_BRIEF, REVIEW_CONTENT, REVIEW_SHAPE, REVIEW_TASK, WORDS, agent_files,
-                    link_commands, prep_dir, read_json, work_folder, write_prep_file, write_task_file)
+                    prep_dir, read_json, work_folder, write_prep_file, write_task_file)
 from make_brief import build_review_brief
 from prepare_report import section_task, task_text
 
@@ -27,7 +27,7 @@ def start(prep):
                 for name, task, _ in agent_files()}
     brief = write_prep_file(
         prep, REVIEW_BRIEF, build_review_brief(person, data, contents))
-    text = task_text(prep, REVIEW_TASK, {"finding_words": WORDS["finding"], **link_commands()}, brief,
+    text = task_text(prep, REVIEW_TASK, {"finding_words": WORDS["finding"]}, brief,
                      "set_review.py", REVIEW_SHAPE)
     return {"brief": brief, "task": write_task_file(work_folder(FOLDER_NAME, prep, REVIEW_TASK), REVIEW_TASK, text)}
 
@@ -61,7 +61,7 @@ def main(argv=None):
     for name, text in (("start", "write the review's brief and task; prints {brief, task}"),
                        ("fix", "write the tasks of the sections the review found problems in; prints {tasks}, "
                         "empty when it found none")):
-        command = commands.add_parser(name, help=text)
+        command = commands.add_parser(name, help=text, description=text)
         add_prep_argument(command)
     args = parser.parse_args(argv)
     print(json.dumps((start if args.command == "start" else fix)

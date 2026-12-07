@@ -842,10 +842,10 @@ def is_point(point, fields):
     return (isinstance(point, dict) and sorted(point) == sorted(fields) and _is_text(point["point"])
             and ("values" not in point or listed("values", False, lambda value: isinstance(value, str)))
             and ("evidence" not in point or listed("evidence", True, _is_evidence))
-            and ("cites" not in point or (listed("cites", True, _is_number) and len(set(point["cites"])) == len(point["cites"]))))
+            and ("cites" not in point or (listed("cites", True, _is_item_number) and len(set(point["cites"])) == len(point["cites"]))))
 
 
-def _is_number(value):
+def _is_item_number(value):
     """Whether `value` is a whole number from 1, as an item's number."""
     return isinstance(value, int) and not isinstance(value, bool) and value >= 1
 
@@ -1033,30 +1033,29 @@ def step_change_content_problems(step_change, data):
     elif ids := POINT_ID_TEXT.findall(summary):
         problems.append(f"{what}'s summary names {', '.join(ids)}: say what the points show in words, as ids "
                         "belong only in the rows' evidence")
-    point_field, change_field, _ = STEP_CHANGE_ROW
     period = period_points(data["observations"])
     seen = []
     for number, row in enumerate(step_change["rows"], 1):
         field = f"{what}'s row {number}"
         if not (isinstance(row, dict) and sorted(row) == sorted(STEP_CHANGE_ROW)
-                and (row[point_field] is None or isinstance(row[point_field], str))
-                and isinstance(row[change_field], str) and isinstance(row["evidence"], list)
+                and (row["previous_point"] is None or isinstance(row["previous_point"], str))
+                and isinstance(row["change"], str) and isinstance(row["evidence"], list)
                 and all(isinstance(item, str) for item in row["evidence"])):
-            problems.append(f'{field} must be {{"{point_field}": "P-I1" or null, '
-                            f'"{change_field}": "...", "evidence": ["I2", ...]}}')
+            problems.append(f'{field} must be {{"previous_point": "P-I1" or null, '
+                            '"change": "...", "evidence": ["I2", ...]}}')
             continue
-        point, change, evidence = row[point_field], row[change_field], row["evidence"]
+        point, change, evidence = row["previous_point"], row["change"], row["evidence"]
         if point is not None and point not in baseline:
-            problems.append(f"{field}'s {point_field}, {point!r}, must be one of the previous feedback's points: "
+            problems.append(f"{field}'s previous_point, {point!r}, must be one of the previous feedback's points: "
                             f"{', '.join(baseline) or 'it has none'}, or null for a period context point")
             continue
         seen.append(point)
         part = baseline[point][0] if point else None
         allowed = STEP_CHANGE_PARTS[part]
         if change not in allowed:
-            problems.append(f"{field}'s {change_field}, {change!r}, must be {' or '.join(allowed)} for "
+            problems.append(f"{field}'s change, {change!r}, must be {' or '.join(allowed)} for "
                             + (f"a {part} point of the previous feedback" if part
-                               else f"a row with no {point_field}"))
+                               else "a row with no previous_point"))
         if unknown := [item for item in evidence if item not in period]:
             problems.append(f"{field}'s evidence names {', '.join(unknown)}, not points of the period: cite the "
                             "brief's ids, such as G1")
@@ -1067,7 +1066,7 @@ def step_change_content_problems(step_change, data):
             problems.append(
                 f"{field}'s evidence is empty: cite the period points that show it, by their ids")
         elif point is None and not any(period[item][0] == "context" for item in evidence):
-            problems.append(f"{field} has no {point_field}, so its evidence must cite the period "
+            problems.append(f"{field} has no previous_point, so its evidence must cite the period "
                             f"context point it stands for, such as {point_id('context', 1)}")
     if missing := [point for point, (part, _) in baseline.items() if part == "to_improve" and point not in seen]:
         problems.append(

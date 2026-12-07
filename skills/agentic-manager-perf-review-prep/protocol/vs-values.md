@@ -22,9 +22,9 @@ In the rules below, other sources means the period's points of going well and to
   - `red`: what is missing prevails.
   - `black`: the two balance, or there is too little to judge.
 - A gap on exactly what the manager asked of the person, such as an expectation agreed for the period, weighs as much as the good beside it.
-- Give a gap its true size: when the points show the person seeing the work that matters through and only lesser things left undone, such as a handover document or promised guidelines, say that, not that the behaviour is weak.
+- Give a gap its true size, and never state one a point contradicts: when the points show the person seeing the work that matters through and only lesser things left undone, such as a handover document or promised guidelines, say that, not that the behaviour is weak.
+- Put each gap in the line of the value it belongs to.
 - Keep what can matter for a calibration: a one-off kudos or help, or a single episode in a person who otherwise does the opposite, doesn't make a dot.
-- Put each gap in the line of the value it belongs to, and keep a limit true to the other points: never one that a point contradicts.
 - Give the cause the points give, not a measure: never a count of pull requests or tickets.
 - Say whose a judgement is when it decides the dot, in the fewest words, by the name or the role alone, such as the manager's or Sam's.
 

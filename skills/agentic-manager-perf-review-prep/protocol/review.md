@@ -17,7 +17,7 @@ The brief, at the path below, holds `sections`, what each agent wrote, by its ta
 - A gap or a strength stated larger or smaller than the points put it.
 - Something that matters for the review, such as a theme several points or sources come back to, that no section says.
 
-Leave alone what the rules let an agent do: choose, group and weigh what matters, leave out a minor point, and add, as the person's, a detail the self-reflection gives to what other sources show. Never report wording, style or length.
+Leave alone what the rules let an agent do: choose, group and weigh what matters, leave out a minor point, add, as the person's, a detail the self-reflection gives to what other sources show, and give a step change row `improved` that cites nothing, which says the period no longer raises the point. Never report wording, style or length.
 
 ## What to write
 

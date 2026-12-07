@@ -14,7 +14,7 @@ The previous feedback, `previous`, is the baseline: give its points rows as the 
 
 | Change             | What it means                                                                                                                                                                                                         |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `improved`         | A to-improve point the period shows resolved, citing what shows it, or no longer raises, citing nothing: the report then says it isn't raised again, not that it improved                                             |
+| `improved`         | A to-improve point the period shows resolved, citing what shows it, or no longer raises, citing nothing: the report then says, in place of evidence, that it isn't raised again, not shown as a proven change         |
 | `still_to_improve` | A to-improve point the period still raises                                                                                                                                                                            |
 | `worsened`         | A to-improve point the period raises more, or more often than before, the evidence showing the difference: the same thing seen again is `still_to_improve`; or a going-well point the period contradicts              |
 | `held`             | A going-well point the period shows still holds, and no more: less telling than a change, so give it only where it adds something, and the summary doesn't say it has grown or improved unless a period point says so |

@@ -26,7 +26,7 @@ class MakeBriefTest(unittest.TestCase):
         # work's with its items grouped, each group by its latest, and the
         # points with their ids, the previous feedback's and the
         # self-reflection's too; each feedback null when it has none.
-        self.assertEqual((make_brief.build_brief(PERSON, DATA), make_brief.build_step_change_brief(PERSON, DATA),
+        self.assertEqual((make_brief.build_observations_brief(PERSON, DATA), make_brief.build_step_change_brief(PERSON, DATA),
                           make_brief.build_vs_values_brief(PERSON, DATA), make_brief.build_work_impact_brief(PERSON, DATA)),
                          (OBSERVATIONS_BRIEF, STEP_CHANGE_BRIEF, VS_VALUES_BRIEF, WORK_IMPACT_BRIEF))
         none = {**DATA, "previous": None, "self": None}

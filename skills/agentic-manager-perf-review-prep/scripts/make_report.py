@@ -110,11 +110,10 @@ def step_change_rows(rows, observations, previous, folder):
     row gives them, or, citing none, NOT_RAISED. Ordered
     by change, in the order of STEP_CHANGES, then by the previous point's order,
     those with none last, in the order given."""
-    point_field, change_field, _ = STEP_CHANGE_ROW
     points, period = feedback_points(previous), period_points(observations)
     order = [*points, None]
-    ordered = sorted(rows, key=lambda row: (list(STEP_CHANGES).index(row[change_field]),
-                                            order.index(row[point_field])))
+    ordered = sorted(rows, key=lambda row: (list(STEP_CHANGES).index(row["change"]),
+                                            order.index(row["previous_point"])))
 
     def cited(point):
         # A feedback has no reference: its source alone says where it is from.
@@ -122,8 +121,8 @@ def step_change_rows(rows, observations, previous, folder):
         if point["evidence"]:
             source += f": {reference(point, folder)}"
         return f'{esc(point["point"])} ({source})'
-    return [f'<td>{esc(point_label(*points[row[point_field]])) if row[point_field] else "–"}</td>'
-            f'<td>{STEP_CHANGES[row[change_field]]}</td>'
+    return [f'<td>{esc(point_label(*points[row["previous_point"]])) if row["previous_point"] else "–"}</td>'
+            f'<td>{STEP_CHANGES[row["change"]]}</td>'
             f'<td>{"<br>".join(cited(period[item][1]) for item in row["evidence"]) or NOT_RAISED}</td>'
             for row in ordered]
 

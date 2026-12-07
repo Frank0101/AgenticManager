@@ -22,8 +22,8 @@ from common import (add_prep_argument, JIRA_SOURCE, PARENT_FIELDS, PERSON, RAW_I
 JIRA_FIELDS = fetched(RAW_ITEM_FIELDS["jira"], "fields.") + ["parent"]
 STORY_FIELDS = fetched(PARENT_FIELDS, "fields.") + ["parent"]
 PR_FIELDS = selection(RAW_ITEM_FIELDS["github"])
-OUTPUT = """Prints one line of JSON: raw, the raw files written, and how many items each
-list holds.
+OUTPUT = """Prints one line of JSON: raw, the raw files written, and counts, how many items
+each list holds, by source.list, such as jira.created.
 
 It writes each source's raw file in the prep's _raw:
   jira     start and end, the period; base_url, the Jira site's;

@@ -529,13 +529,12 @@ def _step_change_section_problems(section, previous, cited, step_change_content)
     if _subtitle(text) != STEP_CHANGE_SUBTITLE:
         return [f"the report's step change must start with its subtitle, {STEP_CHANGE_SUBTITLE}: run "
                 "finish_report.py again"]
-    point_field, change_field, _ = STEP_CHANGE_ROW
     order = [*previous, None]
-    expected = [(previous[row[point_field]] if row[point_field] else "–", STEP_CHANGES[row[change_field]],
+    expected = [(previous[row["previous_point"]] if row["previous_point"] else "–", STEP_CHANGES[row["change"]],
                  [cited[item] for item in row["evidence"]] or NOT_RAISED)
                 for row in sorted(step_change_content["rows"],
-                                  key=lambda row: (list(STEP_CHANGES).index(row[change_field]),
-                                                   order.index(row[point_field])))]
+                                  key=lambda row: (list(STEP_CHANGES).index(row["change"]),
+                                                   order.index(row["previous_point"])))]
     shown = [(html.unescape(point), change, _cited(evidence, NOT_RAISED))
              for point, change, evidence in PLAIN_ROW.findall(text)]
     details = FOLD.search(text)

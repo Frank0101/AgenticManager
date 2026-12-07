@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
                 os.path.basename(TEST_DIR), "scripts"))
 import common  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import (REVIEW_CONTENT, DATA, VS_VALUES_CONTENT, STEP_CHANGE_CONTENT, OBSERVATIONS, PREVIOUS, NOTES, VALUE_NAMES, MANAGER_FEEDBACK, PERSON, PREP, SLACK, NOTION_SEARCHES, PLAN_RESULT, WORK_ITEMS, WORK_RAW,  # noqa: E402
+from prep_fixture import (EARLIER, WORK_IMPACT_CONTENT, REVIEW_CONTENT, DATA, VS_VALUES_CONTENT, STEP_CHANGE_CONTENT, OBSERVATIONS, PREVIOUS, NOTES, VALUE_NAMES, MANAGER_FEEDBACK, PERSON, PREP, SLACK, NOTION_SEARCHES, PLAN_RESULT, WORK_ITEMS, WORK_RAW,  # noqa: E402
                            temp_output, write_prep)  # noqa: E402
 
 TODAY = date(2026, 11, 10)
@@ -489,6 +489,87 @@ class CommonTest(unittest.TestCase):
                     self.assertEqual(problems, "")
                 else:
                     self.assertIn(expected, problems)
+
+    def test_work_impact_content_problems(self):
+        # name: (the value, expected in the problems, or None for none): at
+        # least one initiative, each citing data.json's points or items, each
+        # once, one of the period's among them, never the self-reflection's
+        # alone, its line and paragraph within their words, naming no id;
+        # the earlier work each bullet citing the previous feedback. A value
+        # with no earlier work is given EARLIER's.
+        billing, retirement = WORK_IMPACT_CONTENT["initiatives"]
+        long = " ".join(["word"] * (common.MAX_WORDS["work_impact"] + 1))
+        long_line = " ".join(
+            ["word"] * (common.MAX_WORDS["work_impact_line"] + 1))
+        cases = [("as written", WORK_IMPACT_CONTENT, None),
+                 ("no initiative", {"initiatives": []},
+                  "with at least one initiative"),
+                 ("a field missing", {"initiatives": [{"title": "Billing", "evidence": ["G2"]}]},
+                  "initiative 1 must be {"),
+                 ("a citation data.json doesn't hold", {"initiatives": [{**billing, "evidence": ["G9"]}]},
+                  "names G9, which the brief doesn't hold"),
+                 ("a citation twice", {"initiatives": [{**billing, "evidence": ["G2", "G2"]}]},
+                  "names an item more than once"),
+                 ("no evidence", {"initiatives": [
+                  {**billing, "evidence": []}]}, "evidence is empty"),
+                 ("an id in the paragraph", {"initiatives": [{**billing, "paragraph": "Jane did it, as G2 says."}]},
+                  "paragraph names G2"),
+                 ("a paragraph too long", {"initiatives": [{**billing, "paragraph": long}]},
+                  f"cut it to about {common.WORDS['work_impact']}"),
+                 ("no impact line", {"initiatives": [
+                  {**billing, "impact": " "}]}, "impact is empty"),
+                 ("an id in the impact line", {"initiatives": [{**billing, "impact": "As G2 says, it helped."}]},
+                  "impact names G2"),
+                 ("an impact line too long", {"initiatives": [{**billing, "impact": long_line}]},
+                  f"cut it to about {common.WORDS['work_impact_line']}"),
+                 ("two with one title", {"initiatives": [billing, {**retirement, "title": billing["title"]}]},
+                  "names another initiative too"),
+                 ("the previous feedback and the self-reflection alone",
+                  {"initiatives": [{**billing, "evidence": ["P-G1", "S-G1"]}]},
+                  "rests on no point or item of the period"),
+                 ("where it started, from the previous feedback",
+                  {"initiatives": [
+                      {**billing, "evidence": [*billing["evidence"], "P-G1"]}]}, None),
+                 ("no earlier work, the period carrying it all on",
+                  {"initiatives": [billing], "earlier": []}, None),
+                 ("too much earlier work", {"initiatives": [
+                  billing], "earlier": EARLIER * 6}, "has 6 bullets"),
+                 ("earlier work on the self-reflection alone",
+                  {"initiatives": [billing], "earlier": [
+                      {**EARLIER[0], "evidence": ["S-G1"]}]},
+                  "cites no point of the previous feedback"),
+                 ("earlier work citing a period point",
+                  {"initiatives": [billing], "earlier": [
+                      {**EARLIER[0], "evidence": ["P-G1", "G2"]}]},
+                  "names G2, which isn't a point of the previous feedback or the self-reflection"),
+                 ("an id in earlier work",
+                  {"initiatives": [billing], "earlier": [
+                      {**EARLIER[0], "text": "Delivered it, as P-G1 says."}]},
+                  "bullet 1 names P-G1")]
+        for name, value, expected in cases:
+            value = {"earlier": EARLIER, **value}
+            with self.subTest(name):
+                problems = " ".join(common.work_impact_content_problems(
+                    value, DATA, ordered=False))
+                if expected is None:
+                    self.assertEqual(problems, "")
+                else:
+                    self.assertIn(expected, problems)
+
+    def test_every_kind_of_evidence(self):
+        # A point, an epic, a pull request and a Notion page are all cited
+        # by what the brief gives: an id or a link.
+        index = common.work_evidence(DATA)
+        self.assertEqual([index[item]["kind"] for item in WORK_IMPACT_CONTENT["initiatives"][0]["evidence"]],
+                         ["epic", "pr", "page", "point", "point", "point"])
+
+    def test_no_earlier_work_without_previous_feedback(self):
+        # With no previous feedback the earlier work is empty, as it has
+        # nothing to rest on.
+        data = {**DATA, "previous": None}
+        self.assertEqual(common.earlier_work_problems([], data), [])
+        self.assertIn("must be [], as there is no previous feedback",
+                      " ".join(common.earlier_work_problems(EARLIER, data)))
 
     def test_review_content_problems(self):
         # name: (the findings, data.json, expected in the problems, or None
