@@ -1,4 +1,4 @@
-"""Records the account of a prep's person's work and its impact in its work_impact_content.json, which the report shows after the observations: a paragraph for each initiative of the period, then the earlier work.
+"""Records the account of a prep's person's work and its impact in its work_impact_content.json, which the report shows after VS Values: a paragraph for each initiative of the period, then the earlier work.
 
 It is checked against data.json, every point and item it cites, before
 anything is written, by the rule the final check applies, so a citation

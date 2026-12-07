@@ -1,6 +1,6 @@
 # Write the person's work and its impact
 
-{{sources}} The report shows what you write after the observations: what the person worked on in the period and with what impact, then a short list of their earlier work, as the previous feedback recalls it, for a review that looks back beyond the period.
+{{sources}} The report shows what you write after the observations, the step change and the company values: what the person worked on in the period and with what impact, then a short list of their earlier work, as the previous feedback recalls it, for a review that looks back beyond the period.
 
 ## What to read
 

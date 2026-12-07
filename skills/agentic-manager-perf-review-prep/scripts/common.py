@@ -76,8 +76,8 @@ LIST_FIELDS = {"links"}
 # every company value it clearly shows, and one to improve every value it
 # calls for, up to MAX_VALUES, the most first, or none when none fits: one
 # value per point would let the most common one, such as delivery, hide the
-# others. The points keep their values for a section on the values to
-# come; a context point is neither, so it names none.
+# others. The points keep their values, which VS Values weighs; a context
+# point is neither, so it names none.
 SUMMARY_PARTS = {"going_well": "what is going well or exceeding",
                  "to_improve": "what are improvement or stretch areas, including what they should achieve next",
                  "context": "facts the review must take into account, such as a long absence, a change of "
@@ -214,7 +214,7 @@ OBSERVATION_SOURCES = {"manager": "Manager feedback", "other": "Other feedback",
                        "notes": "Manager's notes", "slack": "Slack"}
 REFERENCE_NAMES = {"notes": "Journal", "slack": "Slack"}
 PAGE_REFERENCE = "Page"
-# VS Values, after the Observations: a line for each company value, its dot
+# VS Values, after the step change: a line for each company value, its dot
 # and the agent's sentence on how the person shows it, from every point of
 # going well and to improve that bears on it, the green first, then the red,
 # then the black, there for completeness: a value where the good and the
@@ -277,7 +277,7 @@ STEP_CHANGE_NOT_APPLICABLE = "N/A: no previous feedback to compare with"
 STEP_CHANGE_SUBTITLE = ("*How the period compares with the previous feedback: what improved, persisted, worsened "
                         "or held, and how the context changed.*")
 STEP_CHANGE_TASK = "step-change"
-# Work and impact, the section after the Observations: what the person
+# Work and impact, the section after VS Values: what the person
 # worked on and with what impact, a paragraph for each initiative, the
 # agent's to name and group, under its subtitle, the script's. Each
 # initiative cites its evidence, a point by its id or an item of data.json: a
@@ -310,8 +310,8 @@ WORK_KINDS = {"issue": "Jira", "epic": "Jira epic",
 NOTION_KEY = "Notion page"
 # What the agents read, each made from data.json, and what they write: one
 # recaps the observations, the context, going well and to improve, one
-# weighs the company values, one writes the work and its impact, and one the
-# step change. Each text is
+# writes the step change, one weighs the company values, and one the work
+# and its impact, in the order the report shows them. Each text is
 # about WORDS words, by what it is, fewer when there is little
 # to say. An agent writes up to any
 # number it is told and a little over a target, so it is told the target
@@ -319,11 +319,11 @@ NOTION_KEY = "Notion page"
 # MAX_WORDS, a margin it never sees, is refused.
 OBSERVATIONS_BRIEF = "observations_brief.json"
 STEP_CHANGE_BRIEF = "step_change_brief.json"
-WORK_IMPACT_BRIEF = "work_impact_brief.json"
 VS_VALUES_BRIEF = "vs_values_brief.json"
+WORK_IMPACT_BRIEF = "work_impact_brief.json"
 OBSERVATIONS_CONTENT = "observations_content.json"
-VS_VALUES_CONTENT = "vs_values_content.json"
 STEP_CHANGE_CONTENT = "step_change_content.json"
+VS_VALUES_CONTENT = "vs_values_content.json"
 WORK_IMPACT_CONTENT = "work_impact_content.json"
 WORDS = {"recap": 450, "context": 150, "vs_value": 30, "step_change": 150,
          "work_impact": 100, "work_impact_line": 30, "earlier_work": 30}
@@ -347,11 +347,11 @@ def expected_files(prep):
     self-reflection, the manager's notes on
     them, what their Slack messages show, the report's data, the brief of
     its observations and the agent's recaps of them, the brief of the
-    company values and the agent's line for each, the brief of the
-    step change and the agent's step change, the brief of the work and its
+    step change and the agent's step change, the brief of the company values
+    and the agent's line for each, the brief of the work and its
     impact and the agent's account of it, the _raw folder of what each
     source gave, and the report with its _charts folder."""
-    return {PERSON, *FEEDBACK_FILES.values(), NOTES, SLACK, DATA, OBSERVATIONS_BRIEF, OBSERVATIONS_CONTENT, VS_VALUES_BRIEF, VS_VALUES_CONTENT, STEP_CHANGE_BRIEF, STEP_CHANGE_CONTENT,
+    return {PERSON, *FEEDBACK_FILES.values(), NOTES, SLACK, DATA, OBSERVATIONS_BRIEF, OBSERVATIONS_CONTENT, STEP_CHANGE_BRIEF, STEP_CHANGE_CONTENT, VS_VALUES_BRIEF, VS_VALUES_CONTENT,
             WORK_IMPACT_BRIEF, WORK_IMPACT_CONTENT, RAW_DIR, report_name(
                 prep),
             CHARTS_DIR}
@@ -839,9 +839,9 @@ def agent_files():
     says why its value breaks its rules against data.json, each called as
     check(value, data)."""
     return ((OBSERVATIONS_CONTENT, OBSERVATIONS_TASK, observations_content_problems),
+            (STEP_CHANGE_CONTENT, STEP_CHANGE_TASK, step_change_content_problems),
             (VS_VALUES_CONTENT, VS_VALUES_TASK, vs_values_content_problems),
-            (WORK_IMPACT_CONTENT, WORK_IMPACT_TASK, work_impact_content_problems),
-            (STEP_CHANGE_CONTENT, STEP_CHANGE_TASK, step_change_content_problems))
+            (WORK_IMPACT_CONTENT, WORK_IMPACT_TASK, work_impact_content_problems))
 
 
 def observations_content_problems(observations_content, data):

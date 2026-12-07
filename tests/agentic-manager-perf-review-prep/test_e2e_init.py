@@ -287,9 +287,9 @@ class ScriptsTest(unittest.TestCase):
         for path in prepared["briefs"]:
             with open(path, encoding="utf-8") as f:
                 briefs.append(json.load(f))
-        brief, values_brief, step_change_brief, work_brief = briefs
+        brief, step_change_brief, values_brief, work_brief = briefs
         self.assertEqual([line.split(":", 1)[0] for line in prepared["tasks"]],
-                         ["Task work-impact", "Task observations", "Task vs-values", "Task step-change"])
+                         ["Task observations", "Task step-change", "Task vs-values", "Task work-impact"])
         self.assertEqual(work["jira"]["resolved"], [
             {"key": "PROJ-12", "title": "Migrate invoices", "type": "Story",
              "epic": {"key": "PROJ-1", "title": "Billing migration", "url": f"{self.base_url}/browse/PROJ-1"},
@@ -300,7 +300,7 @@ class ScriptsTest(unittest.TestCase):
                 "url": f"{self.base_url}/browse/PROJ-1", "issues": 1, "share": 100}],
             [{"repo": "acme/billing", "number": 7, "title": PR["title"], "url": PR["url"], "date": TODAY.isoformat(),
               "lines": 48, "files": 3}]))
-        # No report until observations_content.json and step_change_content.json are written,
+        # No report until the four agents' files are written,
         # then the report, from data.json: one resolved issue of 5 points,
         # one created, each linked to its search.
         code, out, _ = self.run_script(REPORT_SCRIPT, "--prep", prep)

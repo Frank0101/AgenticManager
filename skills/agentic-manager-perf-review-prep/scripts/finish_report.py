@@ -1,4 +1,4 @@
-"""Finishes a prep's report: checks the agents' observations_content.json, vs_values_content.json, work_impact_content.json and step_change_content.json, writes the report and draws its charts from data.json, then checks the whole prep.
+"""Finishes a prep's report: checks the agents' observations_content.json, step_change_content.json, vs_values_content.json and work_impact_content.json, writes the report and draws its charts from data.json, then checks the whole prep.
 
 The one command of the step: each part is a module of its own, the report
 make_report.py's, the charts make_charts.py's and the check check_prep.py's, which reads back every file of the prep, the
@@ -18,7 +18,7 @@ from make_report import write_report
 
 def finish(prep):
     """Write the prep `prep`'s report and charts from data.json,
-    observations_content.json, vs_values_content.json, work_impact_content.json and step_change_content.json, then
+    observations_content.json, step_change_content.json, vs_values_content.json and work_impact_content.json, then
     check the whole prep; returns {report, problems}, the report's path and what the check
     found. With one of the agent's files missing or breaking a rule, it
     writes nothing, and the report is null and the problems theirs, each
@@ -42,8 +42,8 @@ def finish(prep):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Check the prep's observations_content.json, vs_values_content.json, work_impact_content.json "
-        "and step_change_content.json, write its report, "
+        description="Check the prep's observations_content.json, step_change_content.json, vs_values_content.json "
+        "and work_impact_content.json, write its report, "
         "<Person>_Review_Prep.md, and its charts from data.json and those four, then check "
         "the whole prep: that its folder holds only the prep's files, each following the rules it was written by, "
         "and that the report shows data.json.",

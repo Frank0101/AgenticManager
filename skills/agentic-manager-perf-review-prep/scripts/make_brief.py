@@ -1,4 +1,4 @@
-"""Writes a prep's four briefs from data.json: observations_brief.json, what the agent reads to write observations_content.json, its recap of the context, what is going well and what to improve, vs_values_brief.json, what it reads to write vs_values_content.json, a line on each company value, step_change_brief.json, what it reads to write step_change_content.json, the step change from the previous feedback, and work_impact_brief.json, what it reads to write work_impact_content.json, the person's work and its impact, in the period and earlier.
+"""Writes a prep's four briefs from data.json: observations_brief.json, what the agent reads to write observations_content.json, its recap of the context, what is going well and what to improve, step_change_brief.json, what it reads to write step_change_content.json, the step change from the previous feedback, vs_values_brief.json, what it reads to write vs_values_content.json, a line on each company value, and work_impact_brief.json, what it reads to write work_impact_content.json, the person's work and its impact, in the period and earlier.
 
 Like the report, each is a view of data.json, and holds only what its task
 needs. The recaps need the values, which a recap may name, the work's main
@@ -25,17 +25,17 @@ ITEM_SEPARATOR = " · "
 
 
 def write_briefs(prep):
-    """Write the prep `prep`'s observations_brief.json, vs_values_brief.json,
-    step_change_brief.json and work_impact_brief.json from its person.json
-    and data.json; returns their paths, in that order."""
+    """Write the prep `prep`'s observations_brief.json, step_change_brief.json,
+    vs_values_brief.json and work_impact_brief.json from its person.json and
+    data.json; returns their paths, in that order, the report's."""
     folder = prep_dir(prep)
     person, data = (read_json(os.path.join(folder, name))
                     for name in (PERSON, DATA))
     return [write_prep_file(prep, OBSERVATIONS_BRIEF, build_brief(person, data)),
-            write_prep_file(prep, VS_VALUES_BRIEF,
-                            build_vs_values_brief(person, data)),
             write_prep_file(prep, STEP_CHANGE_BRIEF,
                             build_step_change_brief(person, data)),
+            write_prep_file(prep, VS_VALUES_BRIEF,
+                            build_vs_values_brief(person, data)),
             write_prep_file(prep, WORK_IMPACT_BRIEF,
                             build_work_impact_brief(person, data))]
 
@@ -148,9 +148,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Write the prep's briefs from data.json: observations_brief.json, the points of each table of "
         "observations, context, going well and to improve, with the self-reflection's points, which the agent recaps in observations_content.json, "
-        "vs_values_brief.json, the company values with the points of going well and to improve and the "
-        "self-reflection's, which it weighs in vs_values_content.json, step_change_brief.json, those points with their ids and the previous feedback, which it compares in "
-        "step_change_content.json, and work_impact_brief.json, the person's work by epic, repository and page, "
+        "step_change_brief.json, those points with their ids and the previous feedback, which it compares in "
+        "step_change_content.json, vs_values_brief.json, the company values with the points of going well and to "
+        "improve and the self-reflection's, which it weighs in vs_values_content.json, and work_impact_brief.json, the person's work by epic, repository and page, "
         "with those points, the previous feedback's and the self-reflection's, from which it writes "
         "work_impact_content.json, the work in the period and earlier.",
         epilog="Prints one line of JSON: briefs, the four briefs' paths.")

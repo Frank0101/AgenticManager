@@ -444,5 +444,5 @@ def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
             f.write(make_report.render(
                 person, data, os.path.join(
                     folder, prep), observations_content or OBSERVATIONS_CONTENT,
-                vs_values_content or VS_VALUES_CONTENT, work_impact_content or WORK_IMPACT_CONTENT,
-                step_change_content or STEP_CHANGE_CONTENT))
+                step_change_content or STEP_CHANGE_CONTENT, vs_values_content or VS_VALUES_CONTENT,
+                work_impact_content or WORK_IMPACT_CONTENT))

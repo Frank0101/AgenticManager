@@ -1,4 +1,4 @@
-"""Writes a prep's report, <Person>_Review_Prep.md, from data.json, observations_content.json, vs_values_content.json, work_impact_content.json and step_change_content.json: the observations, the context, going well and to improve, each table under its recap, then a line on each company value, its points under it, then the person's work and its impact, in the period and earlier, then the step change from the previous feedback, its table under its summary, then the person's GitHub, Jira and Notion figures.
+"""Writes a prep's report, <Person>_Review_Prep.md, from data.json, observations_content.json, step_change_content.json, vs_values_content.json and work_impact_content.json: the observations, the context, going well and to improve, each table under its recap, then the step change from the previous feedback, its table under its summary, then a line on each company value, its points under it, then the person's work and its impact, in the period and earlier, then the person's GitHub, Jira and Notion figures.
 
 Every figure is one of data.json's facts, and every link one of its search
 addresses, so the report can't count differently from the model; the charts
@@ -9,30 +9,30 @@ from common import (DOTS, VS_VALUES_HEADING, VS_VALUES_SUBTITLE, CITED_FEEDBACKS
                     write_output_file)
 
 
-def write_report(prep, person, data, observations_content, vs_values_content, work_impact_content,
-                 step_change_content):
+def write_report(prep, person, data, observations_content, step_change_content, vs_values_content,
+                 work_impact_content):
     """Write the prep `prep`'s report from `person`, its person.json, `data`,
     its data.json, and the agents' files, in the order the report shows
-    them: `observations_content`, `vs_values_content`, `work_impact_content`
-    and `step_change_content`; returns its path."""
+    them: `observations_content`, `step_change_content`, `vs_values_content`
+    and `work_impact_content`; returns its path."""
     path, _ = write_output_file(FOLDER_NAME, f"{prep}/{report_name(prep)}",
-                                render(person, data, prep_dir(prep), observations_content, vs_values_content,
-                                       work_impact_content, step_change_content).encode("utf-8"))
+                                render(person, data, prep_dir(prep), observations_content, step_change_content,
+                                       vs_values_content, work_impact_content).encode("utf-8"))
     return path
 
 
 # The report.
 
-def render(person, data, folder, observations_content, vs_values_content, work_impact_content,
-           step_change_content):
+def render(person, data, folder, observations_content, step_change_content, vs_values_content,
+           work_impact_content):
     """The report's text: the person and the period, then the Observations,
     under OBSERVATIONS_SUBTITLE, the context, what is going well and what to
     improve, each recapped as
-    `observations_content`, observations_content.json, says, then VS Values,
-    `vs_values_content`, vs_values_content.json, then their work
-    and its impact, `work_impact_content`, work_impact_content.json, in the
-    period and earlier, then the step change, `step_change_content`,
-    step_change_content.json, these first, as what the review is about, a note
+    `observations_content`, observations_content.json, says, then the step
+    change, `step_change_content`, step_change_content.json, then VS Values,
+    `vs_values_content`, vs_values_content.json, then their work and its
+    impact, `work_impact_content`, work_impact_content.json, in the period
+    and earlier, these first, as what the review is about, a note
     they cite linked relative to `folder`, the report's, then
     their GitHub work and their Jira work, each its main focus,
     then its figures, then the Notion pages they created. GitHub comes before
@@ -44,11 +44,11 @@ def render(person, data, folder, observations_content, vs_values_content, work_i
                       "## Observations", "", OBSERVATIONS_SUBTITLE, "",
                       *observations_section(data, folder,
                                             observations_content), "",
+                      *step_change_section(step_change_content, data["observations"],
+                                           data["previous"], folder), "",
                       *vs_values_section(vs_values_content, data, folder), "",
                       *work_impact_section(work_impact_content,
-                                           data, folder), "",
-                      *step_change_section(step_change_content, data["observations"],
-                                           data["previous"], folder),
+                                           data, folder),
                       "", "## GitHub", "",
                       *repos_section(data["github"]), "", *
                       github_section(data["github"]), "", "## Jira", "",
@@ -85,10 +85,60 @@ def observations_section(data, folder, observations_content):
     return lines
 
 
+def step_change_section(value, observations, previous, folder):
+    """The step change section's lines: its heading, marked as the agent's,
+    its subtitle, the script's, unmarked, its summary, `value`'s, step_change_content.json's, then,
+    folded under it with how many rows it holds, a table, in small type, of
+    its rows by step_change_rows(); with no `previous`, data.json's previous
+    feedback, the heading, unmarked, and STEP_CHANGE_NOT_APPLICABLE alone, as
+    there is nothing to compare."""
+    if previous is None:
+        return [f"## {STEP_CHANGE_HEADING}", "", STEP_CHANGE_NOT_APPLICABLE]
+    rows = step_change_rows(value["rows"], observations, previous, folder)
+    return [f"## {ai_marked(STEP_CHANGE_HEADING)}", "", STEP_CHANGE_SUBTITLE, "",
+            value["summary"].strip(),
+            *(["", *folded(details_text(len(rows), ("change", "changes")),
+                           table_heads(((ai_marked("Previous feedback point"), 35), (ai_marked("Change"), 15),
+                                        (ai_marked("Evidence"), 50))), rows)] if rows else [])]
+
+
+def step_change_rows(rows, observations, previous, folder):
+    """The step change table's rows, each of `rows`, step_change_content.json's: the point of
+    `previous` it names, after its part, such as "To improve: …", or – for
+    none; its change's label; and each period point it cites, by its id in
+    `observations`, data.json's, its text, source and references as its own
+    row gives them, or, citing none, NOT_RAISED. Ordered
+    by change, in the order of STEP_CHANGES, then by the previous point's order,
+    those with none last, in the order given."""
+    point_field, change_field, _ = STEP_CHANGE_ROW
+    points, period = feedback_points(previous), period_points(observations)
+    order = [*points, None]
+    ordered = sorted(rows, key=lambda row: (list(STEP_CHANGES).index(row[change_field]),
+                                            order.index(row[point_field])))
+
+    def cited(point):
+        # A feedback has no reference: its source alone says where it is from.
+        source = OBSERVATION_SOURCES[point["source"]]
+        if point["evidence"]:
+            source += f": {reference(point, folder)}"
+        return f'{esc(point["point"])} ({source})'
+    return [f'<td>{esc(point_label(*points[row[point_field]])) if row[point_field] else "–"}</td>'
+            f'<td>{STEP_CHANGES[row[change_field]]}</td>'
+            f'<td>{"<br>".join(cited(period[item][1]) for item in row["evidence"]) or NOT_RAISED}</td>'
+            for row in ordered]
+
+
+def point_label(part, point):
+    """A point of the previous feedback as the step change table names it, after its
+    part: "To improve: Could lead a design review alone"."""
+    return f'{OBSERVATION_HEADINGS[part]}: {point["point"]}'
+
+
 def vs_values_section(vs_values_content, data, folder):
     """VS Values' lines: its heading, marked as the agent's, its subtitle,
-    the script's, then each line of `vs_values_content`, in its order, its
-    dot, its value in bold and its sentence, then, folded under it with how
+    the script's, then each line of `vs_values_content`, in its order, a
+    divider apart from the one before, its dot, its value in bold and its
+    sentence, then, folded under it with how
     many points it cites, a table, in small type, of them, in the order it
     cites them, as the observations' tables give them, a period point from
     `data`, data.json, a note's linked relative to `folder`, and a point of
@@ -97,10 +147,11 @@ def vs_values_section(vs_values_content, data, folder):
     points = period_points(data["observations"])
     selfs = feedback_points(data["self"])
     lines = [f"## {ai_marked(VS_VALUES_HEADING)}", "", VS_VALUES_SUBTITLE]
-    for line in vs_values_content["values"]:
+    for index, line in enumerate(vs_values_content["values"]):
         rows = [point_cells(points[cite][1], folder) if cite in points
                 else feedback_cells(selfs[cite][1]["point"], "self") for cite in line["evidence"]]
-        lines += ["", f'{DOTS[line["dot"]]} **{esc(line["value"])}**: {line["line"].strip()}',
+        lines += [*(["", "---"] if index else []), "",
+                  f'{DOTS[line["dot"]]} **{esc(line["value"])}**: {line["line"].strip()}',
                   *(["", *folded(details_text(len(rows)), heads, rows)] if rows else [])]
     return lines
 
@@ -183,55 +234,6 @@ def reference(point, folder):
     or note, or – when it has none, as a feedback."""
     return ", ".join(f'<a href="{esc(link_href(item["link"], folder))}">{esc(reference_text(point["source"], item))}</a>'
                      for item in point["evidence"]) or "–"
-
-
-def step_change_section(value, observations, previous, folder):
-    """The step change section's lines: its heading, marked as the agent's,
-    its subtitle, the script's, unmarked, its summary, `value`'s, step_change_content.json's, then,
-    folded under it with how many rows it holds, a table, in small type, of
-    its rows by step_change_rows(); with no `previous`, data.json's previous
-    feedback, the heading, unmarked, and STEP_CHANGE_NOT_APPLICABLE alone, as
-    there is nothing to compare."""
-    if previous is None:
-        return [f"## {STEP_CHANGE_HEADING}", "", STEP_CHANGE_NOT_APPLICABLE]
-    rows = step_change_rows(value["rows"], observations, previous, folder)
-    return [f"## {ai_marked(STEP_CHANGE_HEADING)}", "", STEP_CHANGE_SUBTITLE, "",
-            value["summary"].strip(),
-            *(["", *folded(details_text(len(rows), ("change", "changes")),
-                           table_heads(((ai_marked("Previous feedback point"), 35), (ai_marked("Change"), 15),
-                                        (ai_marked("Evidence"), 50))), rows)] if rows else [])]
-
-
-def step_change_rows(rows, observations, previous, folder):
-    """The step change table's rows, each of `rows`, step_change_content.json's: the point of
-    `previous` it names, after its part, such as "To improve: …", or – for
-    none; its change's label; and each period point it cites, by its id in
-    `observations`, data.json's, its text, source and references as its own
-    row gives them, or, citing none, NOT_RAISED. Ordered
-    by change, in the order of STEP_CHANGES, then by the previous point's order,
-    those with none last, in the order given."""
-    point_field, change_field, _ = STEP_CHANGE_ROW
-    points, period = feedback_points(previous), period_points(observations)
-    order = [*points, None]
-    ordered = sorted(rows, key=lambda row: (list(STEP_CHANGES).index(row[change_field]),
-                                            order.index(row[point_field])))
-
-    def cited(point):
-        # A feedback has no reference: its source alone says where it is from.
-        source = OBSERVATION_SOURCES[point["source"]]
-        if point["evidence"]:
-            source += f": {reference(point, folder)}"
-        return f'{esc(point["point"])} ({source})'
-    return [f'<td>{esc(point_label(*points[row[point_field]])) if row[point_field] else "–"}</td>'
-            f'<td>{STEP_CHANGES[row[change_field]]}</td>'
-            f'<td>{"<br>".join(cited(period[item][1]) for item in row["evidence"]) or NOT_RAISED}</td>'
-            for row in ordered]
-
-
-def point_label(part, point):
-    """A point of the previous feedback as the step change table names it, after its
-    part: "To improve: Could lead a design review alone"."""
-    return f'{OBSERVATION_HEADINGS[part]}: {point["point"]}'
 
 
 def github_section(github):

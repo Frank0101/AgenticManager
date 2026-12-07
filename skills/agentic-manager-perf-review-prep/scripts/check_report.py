@@ -1,4 +1,4 @@
-"""Checks a prep's report against data.json: that it shows the observations' points, context, going well and to improve, as the summaries give them, each part's folded under observations_content.json's recap of it, then the person's work and its impact, work_impact_content.json's, each initiative with its evidence as data.json holds it, the most recent first, and the earlier work, with the points it cites, then the step change, step_change_content.json's, as it reads against the previous feedback and the period's points, then every GitHub and Jira figure, each main focus, the charts' series and the Notion pages created as the items give them.
+"""Checks a prep's report against data.json: that it shows the observations' points, context, going well and to improve, as the summaries give them, each part's folded under observations_content.json's recap of it, then the step change, step_change_content.json's, as it reads against the previous feedback and the period's points, then the line on each company value, vs_values_content.json's, with the points it cites, then the person's work and its impact, work_impact_content.json's, each initiative with its evidence as data.json holds it, the most recent first, and the earlier work, with the points it cites, then every GitHub and Jira figure, each main focus, the charts' series and the Notion pages created as the items give them.
 
 It reads each figure back from the report and works it out again from the
 items, apart from data.json's facts and from make_report.py, with which it
@@ -16,7 +16,7 @@ from common import (DOTS, VS_VALUES_HEADING, VS_VALUES_SUBTITLE, CITED_FEEDBACKS
 # The report's sections, in order, each where its heading starts it, the
 # heading marked as the agent's when the agent wrote its text, as the step
 # change's is when its baseline has points.
-SECTION_HEADINGS = ("Observations", VS_VALUES_HEADING, WORK_IMPACT_HEADING, STEP_CHANGE_HEADING,
+SECTION_HEADINGS = ("Observations", STEP_CHANGE_HEADING, VS_VALUES_HEADING, WORK_IMPACT_HEADING,
                     "GitHub", "Jira", "Notion")
 SECTION = re.compile(
     rf"\n## ({'|'.join(map(re.escape, SECTION_HEADINGS))})({re.escape(ai_marked(''))})?\n")
@@ -69,8 +69,8 @@ FIGURE = re.compile(
 CHART = re.compile(rf"<td>{CHART_IMAGE.pattern}</td>")
 
 
-def report_problems(report, data, summaries, folder, observations_content, vs_values_content,
-                    work_impact_content, step_change_content):
+def report_problems(report, data, summaries, folder, observations_content, step_change_content,
+                    vs_values_content, work_impact_content):
     """Why `report`, the report's text, doesn't show `data`, data.json, and
     `summaries`, the current manager feedback, the other feedback, the previous
     feedback, the self-reflection, the notes' summary and Slack's, by
@@ -80,18 +80,18 @@ def report_problems(report, data, summaries, folder, observations_content, vs_va
     breakdown and each link to its search, each main focus, the series the
     charts draw, the Notion pages created and the observations' points, a note's
     link relative to `folder`, the report's, each table under its recap in
-    `observations_content`, observations_content.json, the line on each
-    company value, `vs_values_content`, vs_values_content.json, with the
-    points it cites, the step change, `step_change_content`,
-    step_change_content.json, and the work and its impact, `work_impact_content`,
+    `observations_content`, observations_content.json, the step change,
+    `step_change_content`, step_change_content.json, the line on each company
+    value, `vs_values_content`, vs_values_content.json, with the points it
+    cites, and the work and its impact, `work_impact_content`,
     work_impact_content.json, in the period and earlier."""
     sections = SECTION.split(report)
     if tuple(sections[1::3]) != SECTION_HEADINGS:
-        return ["the report must have its Observations section, then its VS Values one, its Work and impact one, its "
-                "Step change one, its GitHub one, its Jira one and its Notion one: run finish_report.py again"]
-    observations_text, values_text, work_text, step_text, github_text, jira_text, notion_text = sections[
+        return ["the report must have its Observations section, then its Step change one, its VS Values one, its "
+                "Work and impact one, its GitHub one, its Jira one and its Notion one: run finish_report.py again"]
+    observations_text, step_text, values_text, work_text, github_text, jira_text, notion_text = sections[
         3::3]
-    values_marked, work_marked, step_marked = (
+    step_marked, values_marked, work_marked = (
         sections[2::3][index] is not None for index in (1, 2, 3))
     span = (data["weeks"][0][0], data["weeks"][-1][1])
     problems = _work_impact_problems(work_text, work_marked, data, work_impact_content, folder) + \

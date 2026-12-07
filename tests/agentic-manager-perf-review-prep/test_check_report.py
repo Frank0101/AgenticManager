@@ -27,7 +27,7 @@ class CheckReportTest(unittest.TestCase):
         # worked out again from the items, and the observations' order from
         # the summaries.
         report = make_report.render(
-            PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT, STEP_CHANGE_CONTENT)
+            PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT)
 
         def swapped(first, second):
             return lambda text: text.replace(first, "\0").replace(second, first).replace("\0", second)
@@ -160,8 +160,8 @@ class CheckReportTest(unittest.TestCase):
                   "VS Values lines"),
                  ("a value's dot changed", ("🟢 **Ownership**",
                   "🔴 **Ownership**"), "VS Values lines"),
-                 ("a value's cited point's reference changed", ("<td>Self-reflection</td><td>–</td></tr>\n</table>\n\n</details>\n\n⚫",
-                                                                "<td>Self-reflection</td><td>-</td></tr>\n</table>\n\n</details>\n\n⚫"),
+                 ("a value's cited point's reference changed", ("<td>Self-reflection</td><td>–</td></tr>\n</table>\n\n</details>\n\n---\n\n⚫",
+                                                                "<td>Self-reflection</td><td>-</td></tr>\n</table>\n\n</details>\n\n---\n\n⚫"),
                   "VS Values lines"),
                  ("the VS Values subtitle dropped", (f"{common.VS_VALUES_SUBTITLE}\n\n", ""),
                   "VS Values must have its heading marked"),
@@ -176,7 +176,7 @@ class CheckReportTest(unittest.TestCase):
                 text = change(report) if callable(change) else report.replace(
                     change[0], change[1], 1) if change else report
                 problems = " ".join(
-                    check_report.report_problems(text, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT, STEP_CHANGE_CONTENT))
+                    check_report.report_problems(text, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT))
                 if expected is None:
                     self.assertEqual(problems, "")
                 else:
@@ -185,11 +185,11 @@ class CheckReportTest(unittest.TestCase):
     def test_no_earlier_work(self):
         # A report showing earlier work that work_impact_content.json doesn't
         # hold is refused.
-        report = make_report.render(PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT,
-                                    WORK_IMPACT_CONTENT, STEP_CHANGE_CONTENT)
+        report = make_report.render(PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
+                                    VS_VALUES_CONTENT, WORK_IMPACT_CONTENT)
         self.assertIn("Earlier work", " ".join(check_report.report_problems(
-            report, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT,
-            NO_EARLIER_WORK_IMPACT, STEP_CHANGE_CONTENT)))
+            report, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
+            VS_VALUES_CONTENT, NO_EARLIER_WORK_IMPACT)))
 
     def test_an_epic_the_person_also_reported(self):
         # An epic the person reported, later than the story under it, is
@@ -202,13 +202,13 @@ class CheckReportTest(unittest.TestCase):
         self.assertEqual(
             (common.work_evidence(data)[epic["key"]]["kind"],
              common.work_evidence(data)[epic["key"]]["date"]), ("epic", "2026-10-01"))
-        report = make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT,
-                                    WORK_IMPACT_CONTENT, STEP_CHANGE_CONTENT)
+        report = make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
+                                    VS_VALUES_CONTENT, WORK_IMPACT_CONTENT)
         # The Jira figures aren't recounted for the added issue: only the
         # work and its impact is checked here.
         self.assertEqual([problem for problem in check_report.report_problems(
-            report, data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT,
-            WORK_IMPACT_CONTENT, STEP_CHANGE_CONTENT) if "Work and impact" in problem], [])
+            report, data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
+            VS_VALUES_CONTENT, WORK_IMPACT_CONTENT) if "Work and impact" in problem], [])
 
     def test_model_problems(self):
         # name: (a change to data.json's Jira, or GitHub, facts, expected in
@@ -241,7 +241,7 @@ class CheckReportTest(unittest.TestCase):
                 data = copy.deepcopy(DATA)
                 change(data[source])
                 self.assertIn(expected, " ".join(check_report.report_problems(
-                    make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT, STEP_CHANGE_CONTENT), data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT, STEP_CHANGE_CONTENT)))
+                    make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT), data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT)))
 
     def test_observations_same_day(self):
         # Evidence of the same day keeps the order the summary gives it, in
@@ -255,7 +255,7 @@ class CheckReportTest(unittest.TestCase):
         data = {
             **DATA, "observations": build_data.observations(summaries)}
         self.assertEqual(check_report.report_problems(
-            make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT, STEP_CHANGE_CONTENT), data, summaries, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT, STEP_CHANGE_CONTENT), [])
+            make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT), data, summaries, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT), [])
 
     def test_step_change(self):
         # name: (data.json's previous feedback, step_change_content.json,
@@ -297,9 +297,9 @@ class CheckReportTest(unittest.TestCase):
                 data = {**DATA, "previous": previous}
                 work = WORK_IMPACT_CONTENT if previous else NO_EARLIER_WORK_IMPACT
                 report = make_report.render(
-                    PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, work, step_change)
+                    PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, VS_VALUES_CONTENT, work)
                 problems = " ".join(check_report.report_problems(
-                    edit(report), data, summaries, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, work, step_change))
+                    edit(report), data, summaries, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, VS_VALUES_CONTENT, work))
                 if expected is None:
                     self.assertEqual(problems, "")
                 else:
@@ -315,12 +315,12 @@ class CheckReportTest(unittest.TestCase):
         for name, data, entry in cases:
             with self.subTest(name):
                 report = make_report.render(
-                    PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, POINT_WORK_IMPACT, STEP_CHANGE_CONTENT)
+                    PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, VS_VALUES_CONTENT, POINT_WORK_IMPACT)
                 self.assertIn(entry, report)
                 self.assertEqual(check_report.report_problems(
-                    report, data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, POINT_WORK_IMPACT, STEP_CHANGE_CONTENT), [])
+                    report, data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, VS_VALUES_CONTENT, POINT_WORK_IMPACT), [])
                 self.assertIn("main focus", " ".join(check_report.report_problems(
-                    report.replace(entry, entry.replace("(", "(7"), 1), data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, VS_VALUES_CONTENT, POINT_WORK_IMPACT, STEP_CHANGE_CONTENT)))
+                    report.replace(entry, entry.replace("(", "(7"), 1), data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, VS_VALUES_CONTENT, POINT_WORK_IMPACT)))
 
 
 if __name__ == "__main__":
