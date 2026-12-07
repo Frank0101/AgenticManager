@@ -1,4 +1,4 @@
-"""Build <report_dir>/data.json from the _raw files fetch_sprint.py wrote: the
+"""Build <report>/data.json from the _raw files fetch_sprint.py wrote: the
 one model every part of the report is built from.
 
 No network and no clock: the report date comes from the saved fetch time, so the
@@ -12,12 +12,12 @@ import argparse
 import os
 from datetime import date, datetime, time
 
-from common import (days, CHANGELOGS_DIR, COMMENTS_DIR, DATA_FILE, GOAL_VERDICTS, LEFT_OUT_REASONS, META_FILE, OUTCOME_ROWS, OUTCOMES, PARENTS_FILE,
+from common import (add_report_argument, report_folder, days, CHANGELOGS_DIR, COMMENTS_DIR, DATA_FILE, GOAL_VERDICTS, LEFT_OUT_REASONS, META_FILE, OUTCOME_ROWS, OUTCOMES, PARENTS_FILE,
                     PREVIOUS_SPRINT_FILE, PUNTED_ISSUES_FILE, RAW_DIR, SPRINT_FILE,
                     SPRINT_ISSUES_FILE, SPRINT_REPORT_FILE, STATUSES_FILE, SCOPE_GROUPS, Context, add_and_remove_events,
                     as_of, blocker_candidates, OTHER_PULLS_FILE, PULL_REQUESTS_FILE, repository_url, PULL_STATES, in_sprint_at, key_order, known_sum,
                     read_json, nested, parse_ts, plain_text, report_timezone, spell_epic, sprint_date,
-                    sprint_key, sprint_moves_of, standard_issues, state_at, status_categories, ticket_events, write_json)
+                    sprint_key, sprint_moves_of, standard_issues, state_at, status_categories, ticket_events, write_report_json)
 
 # Terms meaning an issue was closed without delivering it (duplicate, won't do,
 # cancelled...), matched against both the status and the resolution: a
@@ -35,16 +35,16 @@ NON_DELIVERY_MARKERS = {
 CHANGE_ORDER = {"points": 0, "status": 1, "move": 2}
 
 
-def build_data(report_dir):
-    """Build `report_dir`'s data.json from its raw files: (its path, the
+def build_data(report):
+    """Build the report folder `report`'s data.json from its raw files: (its path, the
     summary of the spells, one line each). Exits, writing nothing, when the
     raw files disagree with each other or with Jira's sprint report."""
-    raw_dir = os.path.join(report_dir, RAW_DIR)
+    raw_dir = os.path.join(report_folder(report), RAW_DIR)
     meta = read_json(os.path.join(raw_dir, META_FILE))
     fields = (meta["flagged_field"], meta["story_points_field"])
     sprint = read_json(os.path.join(raw_dir, SPRINT_FILE))
     sprint_id = str(sprint["id"])
-    report = read_json(os.path.join(raw_dir, SPRINT_REPORT_FILE))
+    jira_report = read_json(os.path.join(raw_dir, SPRINT_REPORT_FILE))
 
     # Sub-tasks are left out, as Jira's sprint report leaves them out; the raw
     # files keep them.
@@ -104,7 +104,8 @@ def build_data(report_dir):
     # issues independently: nothing is written on a discrepancy.
     in_scope, completed, removed = membership_sets(
         events_of, sprint_id, moment)
-    problems = cross_check(report, in_scope, completed, removed, later_moves)
+    problems = cross_check(jira_report, in_scope,
+                           completed, removed, later_moves)
     if problems:
         raise SystemExit("data differs from Jira's sprint report; no data written. Unless said otherwise "
                          "below, the sprint changed during the fetch: fetch it again.\n  - "
@@ -205,8 +206,7 @@ def build_data(report_dir):
         "burndown_weekdays": burndown_weekdays(start, end),
         "burndown_ideal": ideal,
     }
-    out = os.path.join(report_dir, DATA_FILE)
-    write_json(out, data)
+    out = write_report_json(report, DATA_FILE, data)
 
     summary = [f"original commitment: {outcome_total(counts, 'original')} spell(s), "
                f"{counts['original_completed']} completed, {counts['original_not_completed']} not completed, "
@@ -866,10 +866,9 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="Prints a summary of the spells. Writes nothing, and exits non-zero, when the raw files\n"
         "disagree with each other or with Jira's sprint report.")
-    parser.add_argument("--report-dir", required=True,
-                        help="report folder created by fetch_sprint.py")
+    add_report_argument(parser)
     args = parser.parse_args()
-    out, summary = build_data(args.report_dir)
+    out, summary = build_data(args.report)
     for line in summary:
         print(line)
     print("wrote", out)

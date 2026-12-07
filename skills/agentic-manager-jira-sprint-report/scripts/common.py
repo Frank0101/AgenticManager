@@ -18,7 +18,7 @@ sys.path.insert(0, LIB_DIR)
 from agentic_manager.output_file import read_json, write_output_file, write_output_json  # noqa: E402,F401
 from agentic_manager.text import CHART_IMAGE, chunks, HEADING, INLINE_LINK, SMALL_TYPE, ai_marked, chart_image, html_table, as_name, display_date, link_text, number, plural, word_count  # noqa: E402,F401
 from agentic_manager.svg import GRID, INK, MUTED, SURFACE, legend, nice_step, svg, text, text_width  # noqa: E402,F401
-from agentic_manager.output_folder import CHARTS_DIR, RAW_DIR, document_name, folder_problem, new_run, output_folder  # noqa: E402,F401
+from agentic_manager.output_folder import CHARTS_DIR, RAW_DIR, document_name, folder_problem, new_run, run_folder  # noqa: E402,F401
 from agentic_manager.json_path import nested  # noqa: E402,F401
 from agentic_manager.jira import (ISSUE_KEY, JiraClient, browse_url, key_order,  # noqa: E402,F401
                                   is_sub_task, parse_ts, plain_text, project_of, report_timezone)
@@ -212,22 +212,32 @@ def report_file(label):
     return document_name(label, "Sprint_Report.md")
 
 
-def write_json(path, payload):
-    """Writes a value as indented JSON inside the skill's output folder."""
-    write_output_json(REPORTS_FOLDER, _relative(path), payload)
+def add_report_argument(parser):
+    """Add to `parser` the --report argument every script of a report's run
+    takes: the report's folder, by its name."""
+    parser.add_argument("--report", required=True,
+                        help="the report's folder, <Label>_<YY-MM-DD>, as prepare_report.py printed it")
 
 
-def write_report_file(path, text):
-    """Writes `text` to `path`, creating missing folders, through the shared
-    writer, which exits, writing nothing, if `path` isn't inside the skill's
-    output folder."""
-    write_output_file(REPORTS_FOLDER, _relative(path), text.encode("utf-8"))
+def report_folder(report):
+    """The absolute path of the report folder `report`, by its name, inside
+    the skill's output folder; exits if it isn't one."""
+    return run_folder(REPORTS_FOLDER, report, "sprint report", "Label", "prepare_report.py")
 
 
-def _relative(path):
-    """`path` relative to the skill's output folder, for the shared writer."""
-    folder, _ = output_folder(REPORTS_FOLDER)
-    return os.path.relpath(os.path.realpath(path), os.path.realpath(folder))
+def write_report_json(report, name, payload):
+    """Write `payload` as indented JSON to the file `name` of the report
+    folder `report`, through the shared writer; returns the file's path."""
+    path, _ = write_output_json(REPORTS_FOLDER, f"{report}/{name}", payload)
+    return path
+
+
+def write_report_text(report, name, text):
+    """Write `text` to the file `name` of the report folder `report`,
+    creating missing folders, through the shared writer; returns its path."""
+    path, _ = write_output_file(
+        REPORTS_FOLDER, f"{report}/{name}", text.encode("utf-8"))
+    return path
 
 
 def blocker_candidates(events_of, sprint_id, moment):

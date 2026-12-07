@@ -35,8 +35,11 @@ class ReadDescriptionTest(unittest.TestCase):
 
     def read(self, *args):
         out = io.StringIO()
-        argv = ["read_description.py", "--report-dir", self.tmp.name, *args]
-        with mock.patch("sys.argv", argv), contextlib.redirect_stdout(out):
+        argv = ["read_description.py", "--report",
+                "PROJ-Sprint-7_26-03-16", *args]
+        with mock.patch("sys.argv", argv), mock.patch.object(read_description, "report_folder",
+                                                             return_value=self.tmp.name), \
+                contextlib.redirect_stdout(out):
             read_description.main()
         return out.getvalue()
 

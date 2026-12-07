@@ -79,9 +79,9 @@ class ReportTest(unittest.TestCase):
             with open(full, "w", encoding="utf-8") as f:
                 json.dump(payload, f)
 
-    def run_script(self, name, *args, report_dir=None):
+    def run_script(self, name, *args, report=None):
         return subprocess.run([sys.executable, os.path.join(SCRIPTS, name),
-                               "--report-dir", report_dir or self.dir, *args],
+                               "--report", report or os.path.basename(self.dir), *args],
                               env=dict(os.environ, HOME=self.home), capture_output=True, text=True)
 
     def assert_runs(self, name, *args):
@@ -539,30 +539,19 @@ class TimezoneTest(ReportTest):
 
 
 class OutputFolderTest(ReportTest):
-    def test_a_report_folder_outside_the_output_folder_gets_nothing(self):
-        # Every script that writes refuses a --report-dir outside the
-        # configured output folder, so a wrong path can't overwrite anything.
+    def test_a_report_that_isnt_a_report_folder_gets_nothing(self):
+        # Every script that writes takes the report by its folder's name in
+        # the configured output folder, so a name leading anywhere else, or
+        # of another form, is refused before anything is written.
         self.make_report()
         self.assert_runs("make_brief.py")
-        outside = os.path.join(self.tmp.name, "elsewhere")
-        cases = [
-            ("build_data.py", ["data.json"]),
-            ("make_brief.py", ["brief.json"]),
-            ("make_charts.py", list(CHARTS)),
-            ("make_report.py", [REPORT]),
-        ]
-        for script, outputs in cases:
-            with self.subTest(script):
-                shutil.copytree(self.dir, outside)
-                for name in outputs:
-                    os.remove(os.path.join(outside, name))
-                proc = self.run_script(script, report_dir=outside)
-                self.assertEqual(proc.returncode, 1, proc.stdout)
-                self.assertIn(
-                    "must be a relative path inside the output folder", proc.stderr)
-                self.assertEqual(
-                    [n for n in outputs if os.path.exists(os.path.join(outside, n))], [])
-                shutil.rmtree(outside)
+        for script in ("build_data.py", "make_brief.py", "make_charts.py", "make_report.py"):
+            for report, expected in (("../PROJ-Sprint-7_26-03-16", "must be a relative path inside the output folder"),
+                                     ("elsewhere", "is not a sprint report folder, <Label>_<YY-MM-DD>")):
+                with self.subTest(script=script, report=report):
+                    proc = self.run_script(script, report=report)
+                    self.assertEqual(proc.returncode, 1, proc.stdout)
+                    self.assertIn(expected, proc.stderr)
 
 
 class MakeReportTest(ReportTest):

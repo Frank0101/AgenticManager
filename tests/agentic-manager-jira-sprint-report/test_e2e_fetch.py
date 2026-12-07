@@ -286,7 +286,8 @@ class FetchTest(unittest.TestCase):
 
     def comment_files(self, out):
         """The tickets whose comments were fetched: the blocker candidates."""
-        folder = os.path.join(out["report_dir"], "_raw", "comments")
+        folder = os.path.join(os.path.join(
+            self.out_root, out["report"]), "_raw", "comments")
         return sorted(f[:-5] for f in os.listdir(folder)) if os.path.isdir(folder) else []
 
     def reports(self):
@@ -296,7 +297,7 @@ class FetchTest(unittest.TestCase):
         return {name: sorted(os.listdir(os.path.join(self.out_root, name))) for name in os.listdir(self.out_root)}
 
     def raw(self, out, name):
-        with open(os.path.join(out["report_dir"], "_raw", name), encoding="utf-8") as f:
+        with open(os.path.join(os.path.join(self.out_root, out["report"]), "_raw", name), encoding="utf-8") as f:
             return json.load(f)
 
     # --- selecting the sprint
@@ -389,7 +390,8 @@ class FetchTest(unittest.TestCase):
 
     def test_unusable_timezone_preserves_existing_reports(self):
         out = self.assert_fetches("--sprint-id", "7")
-        sentinel = os.path.join(out["report_dir"], "kept.md")
+        sentinel = os.path.join(os.path.join(
+            self.out_root, out["report"]), "kept.md")
         with open(sentinel, "w", encoding="utf-8") as f:
             f.write("Existing report")
         for zone in (None, "Missing/Zone"):
@@ -422,8 +424,7 @@ class FetchTest(unittest.TestCase):
 
     def test_raw_files(self):
         out = self.assert_fetches("--project", "PROJ")
-        self.assertTrue(os.path.basename(
-            out["report_dir"]).startswith("PROJ-Sprint-7_"))
+        self.assertTrue(out["report"].startswith("PROJ-Sprint-7_"))
         meta = self.raw(out, "_meta.json")
         self.assertEqual(meta["base_url"], self.base_url)
         self.assertEqual(meta["report_timezone"], "Europe/London")
@@ -441,7 +442,7 @@ class FetchTest(unittest.TestCase):
                              fixture.CHANGELOGS[issue["key"]], issue["key"])
         self.assertEqual(self.raw(out, "changelogs/PROJ-7.json"), [])
         self.assertFalse(os.path.exists(os.path.join(
-            out["report_dir"], "_raw", "changelogs", "PROJ-9.json")))
+            os.path.join(self.out_root, out["report"]), "_raw", "changelogs", "PROJ-9.json")))
         self.assertFalse([path for path in requested()
                           if path.endswith("/changelog")])
         ids = [issue["id"] for issue in issues]
@@ -452,7 +453,7 @@ class FetchTest(unittest.TestCase):
         self.assertEqual([body.get("nextPageToken") for body in batches()],
                          [None] + [str(n * BATCH_PAGE) for n in range(1, pages)])
         self.assertEqual(os.listdir(os.path.join(
-            out["report_dir"], "_raw", "comments")), ["PROJ-7.json"])
+            os.path.join(self.out_root, out["report"]), "_raw", "comments")), ["PROJ-7.json"])
         self.assertEqual([i["key"] for i in self.raw(out, "punted_issues.json")], [
                          "PROJ-3", "PROJ-4", "PROJ-8", "PROJ-11"])
         self.assertEqual(self.raw(out, "previous_sprint.json"),
@@ -465,7 +466,7 @@ class FetchTest(unittest.TestCase):
                          sorted({fixture.IMPORT[2], fixture.EXPORT[2]}))
         self.assertEqual(fields, "summary,description")
         # The token is in no file written.
-        for folder, _, files in os.walk(out["report_dir"]):
+        for folder, _, files in os.walk(os.path.join(self.out_root, out["report"])):
             for name in files:
                 with open(os.path.join(folder, name), encoding="utf-8") as f:
                     self.assertNotIn(TOKEN, f.read(), name)
@@ -515,9 +516,9 @@ class FetchTest(unittest.TestCase):
         self.assertEqual([c["id"] for c in self.raw(
             out, "comments/PROJ-7.json")], ["1", "2", "3", "4"])
         built = self.run_script("build_data.py",
-                                "--report-dir", out["report_dir"])
+                                "--report", out["report"])
         self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
-        with open(os.path.join(out["report_dir"], "data.json"), encoding="utf-8") as f:
+        with open(os.path.join(os.path.join(self.out_root, out["report"]), "data.json"), encoding="utf-8") as f:
             self.assertEqual([c["text"] for c in json.load(f)["blocker_comments"]["PROJ-7"]],
                              ["Waiting on a dependency.", "Waiting on Security."])
         self.assertEqual(self.raw(out, "parents.json"), Site.parents)
@@ -651,16 +652,15 @@ class FetchTest(unittest.TestCase):
         self.assertNotIn(TOKEN, proc.stdout + proc.stderr)
         self.assertEqual(len(proc.stdout.splitlines()), 1, proc.stdout)
         out = json.loads(proc.stdout)
-        folder = os.path.basename(out["report_dir"])
-        self.assertEqual(os.path.dirname(out["report_dir"]), self.out_root)
+        folder = out["report"]
         self.assertEqual((out["sprint_id"], out["temporary"]), (7, False))
         self.assertEqual(out["brief"], os.path.join(
-            out["report_dir"], "brief.json"))
+            os.path.join(self.out_root, out["report"]), "brief.json"))
         self.assertEqual(out["content_path"], f"{folder}/content.json")
         self.assertIn("[matches Jira's sprint report]", proc.stderr)
         # The fetch decides whose comments to fetch, and the build recomputes
         # the blocker candidates from the same history: they must agree.
-        with open(os.path.join(out["report_dir"], "data.json"), encoding="utf-8") as f:
+        with open(os.path.join(os.path.join(self.out_root, out["report"]), "data.json"), encoding="utf-8") as f:
             self.assertEqual(self.comment_files(out), json.load(f)[
                              "blocker_candidate_keys"])
         with open(out["brief"], encoding="utf-8") as f:
@@ -714,10 +714,9 @@ class FetchTest(unittest.TestCase):
                 proc = self.fetch("--sprint-id", "7")
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 out = json.loads(proc.stdout)
-                self.assertEqual(
-                    (os.path.dirname(out["report_dir"]), out["temporary"]), (folder, temporary))
+                self.assertEqual(out["temporary"], temporary)
                 self.assertTrue(os.path.isdir(
-                    os.path.join(out["report_dir"], "_raw")))
+                    os.path.join(folder, out["report"], "_raw")))
 
     def test_only_the_report_of_the_same_sprint_and_day_is_replaced(self):
         fixture.report_folder(os.path.join(
@@ -725,14 +724,15 @@ class FetchTest(unittest.TestCase):
         fixture.report_folder(os.path.join(
             self.out_root, "PROJ-Sprint-6_26-01-01"), {"id": 6})
         first = self.assert_fetches("--project", "PROJ")
-        stale = os.path.join(first["report_dir"], "content.json")
+        stale = os.path.join(os.path.join(
+            self.out_root, first["report"]), "content.json")
         with open(stale, "w", encoding="utf-8") as f:
             f.write("{}")
         out = self.assert_fetches("--project", "PROJ")
         self.assertFalse(os.path.exists(stale))
         self.assertEqual(sorted(os.listdir(self.out_root)),
                          sorted(["PROJ-Sprint-7_26-01-01", "PROJ-Sprint-6_26-01-01",
-                                 os.path.basename(out["report_dir"])]))
+                                 out["report"]]))
 
 
 if __name__ == "__main__":

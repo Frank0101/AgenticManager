@@ -1,4 +1,4 @@
-"""Write <report_dir>/brief.json: everything the agent reads to write
+"""Write <report>/brief.json: everything the agent reads to write
 content.json, from data.json alone.
 
 The agent writes only the parts marked [AI Gen.]. Gathering their material is
@@ -10,17 +10,16 @@ never reads the raw files, so every fact it gives is the model's.
 import argparse
 import os
 
-from common import (BRIEF_FILE, DATA_FILE, SCOPE_GROUPS, description_chunks, pull_chunks, display_date,
-                    epic_title, link_text, read_json, spell_epic, write_json)
+from common import (add_report_argument, report_folder, BRIEF_FILE, DATA_FILE, SCOPE_GROUPS, description_chunks, pull_chunks, display_date,
+                    epic_title, link_text, read_json, spell_epic, write_report_json)
 from make_report import Report
 
 
-def write_brief(report_dir):
-    """Write `report_dir`'s brief.json from its data.json; returns its path."""
-    out = os.path.join(report_dir, BRIEF_FILE)
-    write_json(out, build_brief(
-        read_json(os.path.join(report_dir, DATA_FILE))))
-    return out
+def write_brief(report):
+    """Write the report folder `report`'s brief.json from its data.json;
+    returns its path."""
+    return write_report_json(report, BRIEF_FILE, build_brief(
+        read_json(os.path.join(report_folder(report), DATA_FILE))))
 
 
 def build_brief(data):
@@ -126,10 +125,9 @@ def report_facts(data):
 def main():
     parser = argparse.ArgumentParser(
         description=(__doc__ or "").split("\n\n")[0])
-    parser.add_argument("--report-dir", required=True,
-                        help="report folder holding data.json")
+    add_report_argument(parser)
     args = parser.parse_args()
-    print("wrote", write_brief(args.report_dir))
+    print("wrote", write_brief(args.report))
 
 
 if __name__ == "__main__":

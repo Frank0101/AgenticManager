@@ -1,4 +1,4 @@
-"""Draw the report's three charts as SVG from <report_dir>/data.json.
+"""Draw the report's three charts as SVG from <report>/data.json.
 
 The charts are views of data.json: the outcome charts draw its breakdown of the
 counted spells, and the burndown its daily readings, which replay the same
@@ -10,8 +10,8 @@ import math
 import os
 from datetime import date
 
-from common import (CHART_FILES, DATA_FILE, OUTCOME_COLOURS, OUTCOME_ROWS, OUTCOMES, display_date, number,
-                    pts, read_json, scope_group_label, unit, whole_percentage, write_report_file)
+from common import (add_report_argument, report_folder, CHART_FILES, DATA_FILE, OUTCOME_COLOURS, OUTCOME_ROWS, OUTCOMES, display_date, number,
+                    pts, read_json, scope_group_label, unit, whole_percentage, write_report_text)
 from common import GRID, INK, MUTED, SURFACE, legend, nice_step, svg, text, text_width
 
 WEEKEND = "#e7e4dc"
@@ -40,9 +40,9 @@ OUTCOME_SEGMENTS = [(outcome, *OUTCOME_COLOURS[outcome])
                     for outcome in OUTCOMES]
 
 
-def write_charts(report_dir, data):
+def write_charts(report, data):
     """Draw the report's charts from `data`, its data.json, into
-    `report_dir`'s _charts folder, and return their paths."""
+    the report folder `report`'s _charts folder, and return their paths."""
     series = build_series(data)
     charts = {
         "outcome_tickets": outcome_chart(data, is_points=False),
@@ -51,8 +51,7 @@ def write_charts(report_dir, data):
     }
     paths = []
     for name, content in charts.items():
-        paths.append(os.path.join(report_dir, CHART_FILES[name]))
-        write_report_file(paths[-1], content)
+        paths.append(write_report_text(report, CHART_FILES[name], content))
     return paths
 
 
@@ -364,17 +363,16 @@ def print_series(series):
 def main():
     parser = argparse.ArgumentParser(
         description=(__doc__ or "").split("\n\n")[0])
-    parser.add_argument("--report-dir", required=True,
-                        help="report folder holding data.json")
+    add_report_argument(parser)
     parser.add_argument("--print-series", action="store_true",
                         help="print the burndown numbers and stop")
     args = parser.parse_args()
 
-    data = read_json(os.path.join(args.report_dir, DATA_FILE))
+    data = read_json(os.path.join(report_folder(args.report), DATA_FILE))
     if args.print_series:
         print_series(build_series(data))
         return
-    for path in write_charts(args.report_dir, data):
+    for path in write_charts(args.report, data):
         print("wrote", path)
 
 

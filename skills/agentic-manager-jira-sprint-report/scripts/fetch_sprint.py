@@ -21,7 +21,7 @@ from common import (CHANGELOGS_DIR, COMMENTS_DIR, META_FILE, OTHER_PULLS_FILE, P
                     authored_searches, blocker_candidates, gather, gh_orgs, require_gh, history_fields, nested,
                     new_run, parse_ts, pull_fields, search_pulls,
                     project_of, pulls_by_ticket, read_events, report_label, report_timezone,
-                    standard_issues, status_categories, stops_on_failure, ticket_events, write_json)
+                    standard_issues, status_categories, stops_on_failure, ticket_events, write_report_json)
 
 # Issue fields the report needs, besides the site's Flagged and story points fields.
 BASE_FIELDS = [
@@ -44,15 +44,15 @@ SELECTOR_EXAMPLES = """examples, with exactly one sprint selector:
   %(prog)s --sprint-name "Sprint 3" --project PROJ    (or --board 42)
   %(prog)s --sprint-name "PROJ Sprint 3"              its first word tried as the project key"""
 # What this script prints, shown in --help.
-PRINTS = """Prints one line of JSON on stdout: the sprint, its report folder and whether that
-folder is temporary; progress goes to stderr. Only an active or closed sprint can
+PRINTS = """Prints one line of JSON on stdout: the sprint, its report folder's name
+(`report`, for --report) and whether that folder is temporary; progress goes to stderr. Only an active or closed sprint can
 be reported."""
 
 
 def fetch_sprint(args):
     """Fetch the sprint `args` names, the selectors parse_args gives, into
     a new report folder: {sprint_id, sprint_name, sprint_state, label,
-    report_dir, temporary}. Exits, leaving any earlier report in place, when
+    report, the folder's name the other scripts take, temporary}. Exits, leaving any earlier report in place, when
     Jira or gh fails or the sprint can't be reported."""
     # GitHub is required: without it every ticket would seem to have no pull
     # requests, and the report's status checks would pass by finding none.
@@ -155,24 +155,25 @@ def fetch_sprint(args):
             log(
                 f"replaced the report of the same sprint and day: {report_dir}")
         raw_dir = os.path.join(report_dir, RAW_DIR)
-        os.makedirs(raw_dir)
 
-        write_json(os.path.join(raw_dir, SPRINT_FILE), sprint)
-        write_json(os.path.join(raw_dir, PREVIOUS_SPRINT_FILE), previous)
-        write_json(os.path.join(raw_dir, SPRINT_ISSUES_FILE), sprint_issues)
-        write_json(os.path.join(raw_dir, SPRINT_REPORT_FILE), report)
-        write_json(os.path.join(raw_dir, PUNTED_ISSUES_FILE), punted_issues)
-        write_json(os.path.join(raw_dir, STATUSES_FILE), statuses)
-        write_json(os.path.join(raw_dir, PARENTS_FILE), parents)
-        write_json(os.path.join(raw_dir, PULL_REQUESTS_FILE), pulls)
-        write_json(os.path.join(raw_dir, OTHER_PULLS_FILE), others)
+        write_report_json(run, f"{RAW_DIR}/{SPRINT_FILE}", sprint)
+        write_report_json(run, f"{RAW_DIR}/{PREVIOUS_SPRINT_FILE}", previous)
+        write_report_json(
+            run, f"{RAW_DIR}/{SPRINT_ISSUES_FILE}", sprint_issues)
+        write_report_json(run, f"{RAW_DIR}/{SPRINT_REPORT_FILE}", report)
+        write_report_json(
+            run, f"{RAW_DIR}/{PUNTED_ISSUES_FILE}", punted_issues)
+        write_report_json(run, f"{RAW_DIR}/{STATUSES_FILE}", statuses)
+        write_report_json(run, f"{RAW_DIR}/{PARENTS_FILE}", parents)
+        write_report_json(run, f"{RAW_DIR}/{PULL_REQUESTS_FILE}", pulls)
+        write_report_json(run, f"{RAW_DIR}/{OTHER_PULLS_FILE}", others)
         for key, changes in changelogs.items():
-            write_json(os.path.join(
-                raw_dir, CHANGELOGS_DIR, f"{key}.json"), changes)
+            write_report_json(
+                run, f"{RAW_DIR}/{CHANGELOGS_DIR}/{key}.json", changes)
         for key, values in comments.items():
-            write_json(os.path.join(
-                raw_dir, COMMENTS_DIR, f"{key}.json"), values)
-        write_json(os.path.join(raw_dir, META_FILE), {
+            write_report_json(
+                run, f"{RAW_DIR}/{COMMENTS_DIR}/{key}.json", values)
+        write_report_json(run, f"{RAW_DIR}/{META_FILE}", {
             "fetched_at": fetched_at,
             "report_timezone": reporting_zone.key,
             "base_url": client.base_url,
@@ -182,7 +183,7 @@ def fetch_sprint(args):
         })
         log(f"raw data written to {raw_dir}")
         return {"sprint_id": sprint["id"], "sprint_name": sprint.get("name"),
-                "sprint_state": state, "label": label, "report_dir": report_dir,
+                "sprint_state": state, "label": label, "report": run,
                 "temporary": temporary}
 
 

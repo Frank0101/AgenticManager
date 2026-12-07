@@ -49,7 +49,7 @@ class FinishReportTest(unittest.TestCase):
         def step(name, default):
             def run(*args):
                 runs.append(name)
-                self.assertEqual(args[0], self.dir)
+                self.assertEqual(args[0], "PROJ-Sprint-7_26-03-16")
                 outcome = steps.get(name, default)
                 if isinstance(outcome, BaseException):
                     raise outcome
@@ -59,7 +59,8 @@ class FinishReportTest(unittest.TestCase):
         with mock.patch.object(finish_report, "write_report", side_effect=step("report", self.report)), \
                 mock.patch.object(finish_report, "write_charts", side_effect=step("charts", [])), \
                 mock.patch.object(finish_report, "check_report", side_effect=step("check", checker())), \
-                mock.patch.object(sys, "argv", ["finish_report.py", "--report-dir", self.dir]), \
+                mock.patch.object(finish_report, "report_folder", return_value=self.dir), \
+                mock.patch.object(sys, "argv", ["finish_report.py", "--report", "PROJ-Sprint-7_26-03-16"]), \
                 contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as raised:
             finish_report.main()
         return raised.exception.code, out.getvalue(), runs

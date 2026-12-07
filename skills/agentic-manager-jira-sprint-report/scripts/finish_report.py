@@ -12,25 +12,25 @@ import os
 import sys
 
 from check_report import check_report
-from common import DATA_FILE, read_json
+from common import add_report_argument, report_folder, DATA_FILE, read_json
 from make_charts import write_charts
 from make_report import write_report
 
 
-def finish(report_dir):
-    """Write the report in `report_dir` and its charts, then check them:
+def finish(report):
+    """Write the report in the report folder `report` and its charts, then check them:
     (the report's path, the Checker). Exits, with what to fix on stdout,
     when content.json breaks a rule or the charts can't be drawn."""
     try:
-        report = write_report(report_dir)
-        write_charts(report_dir, read_json(
-            os.path.join(report_dir, DATA_FILE)))
+        path = write_report(report)
+        write_charts(report, read_json(
+            os.path.join(report_folder(report), DATA_FILE)))
     except SystemExit as stopped:
         if not isinstance(stopped.code, str):
             raise
         print(stopped.code)
         sys.exit(1)
-    return report, check_report(report_dir)
+    return path, check_report(report)
 
 
 def main():
@@ -39,14 +39,13 @@ def main():
         epilog="Prints content.json's problems, or the checks that failed, then the report's path.\n"
         "Exits non-zero unless the report passes.",
         formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--report-dir", required=True,
-                        help="report folder holding data.json and content.json")
+    add_report_argument(parser)
     args = parser.parse_args()
-    report, checker = finish(args.report_dir)
+    path, checker = finish(args.report)
     for line in checker.failures:
         print(f"  FAIL  {line}")
     print(checker.summary())
-    print(("report (inspect the failed checks before rerunning): " if checker.failures else "report: ") + report)
+    print(("report (inspect the failed checks before rerunning): " if checker.failures else "report: ") + path)
     sys.exit(1 if checker.failures else 0)
 
 

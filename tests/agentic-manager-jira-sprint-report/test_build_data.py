@@ -7,6 +7,7 @@ test_e2e_pipeline.py runs it on a whole made-up sprint.
 
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -20,7 +21,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
                 os.path.basename(TEST_DIR), "scripts"))
 import build_data as build  # noqa: E402
 import common  # noqa: E402
-from agentic_manager import output_file  # noqa: E402
+from agentic_manager import output_file, output_folder  # noqa: E402
 from common import NO_EPIC, parse_ts  # noqa: E402
 sys.path.insert(0, TEST_DIR)
 from sprint_fixture import OTHER_PULLS, PR, WEB, moved  # noqa: E402
@@ -917,7 +918,7 @@ class MainTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        for module in (common, output_file):
+        for module in (output_file, output_folder):
             patcher = mock.patch.object(
                 module, "output_folder", return_value=(self.tmp.name, False))
             patcher.start()
@@ -926,7 +927,9 @@ class MainTest(unittest.TestCase):
 
     # A new report folder with valid raw contents, which a test then breaks.
     def reset(self):
-        self.dir = tempfile.mkdtemp(dir=self.tmp.name)
+        self.dir = os.path.join(self.tmp.name, "PROJ-Sprint-7_26-03-16")
+        shutil.rmtree(self.dir, ignore_errors=True)
+        os.makedirs(self.dir)
         self.sprint = {"id": 7, "name": "Sprint 7", "state": "closed", "startDate": "2026-03-02T08:00:00.000Z",
                        "endDate": "2026-03-13T16:00:00.000Z", "completeDate": "2026-03-13T16:00:00.000Z"}
         self.current, self.removed = [raw("PROJ-1")], []
@@ -966,8 +969,7 @@ class MainTest(unittest.TestCase):
                        self.changelogs.get(issue["key"], default))
             self.write(os.path.join(
                 common.COMMENTS_DIR, f"{issue['key']}.json"), [])
-        argv = ["build_data.py", "--report-dir",
-                self.dir]
+        argv = ["build_data.py", "--report", os.path.basename(self.dir)]
         with mock.patch.object(sys, "argv", argv), mock.patch("builtins.print"):
             build.main()
         with open(os.path.join(self.dir, "data.json"), encoding="utf-8") as f:

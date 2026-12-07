@@ -34,6 +34,8 @@ Call the scripts by exactly these paths, so they run without a permission prompt
 python3 ${CLAUDE_SKILL_DIR}/scripts/prepare_report.py <selector>
 ```
 
+It prints the report folder's name, `report`, which later steps pass as `<report>`.
+
 | The user names            | Selector                                  |
 | ------------------------- | ----------------------------------------- |
 | a sprint id               | `--sprint-id 123`                         |
@@ -59,7 +61,7 @@ Read `brief.json`, at the `brief` path step 1 prints. It holds all the data you 
 | `ticket_events`      | The status changes of each ticket under `epics`, with dates.                                                                                                                                                                                                                                                                                                                               |
 | `untracked_delivery` | Each repository with pull requests merged during the sprint, by the people of its tickets' pull requests, that are on none of its tickets: for each pull request, its `url`, `title` and description.                                                                                                                                                                                      |
 
-The brief holds only the first part of each epic's and ticket's Jira description, and of each pull request's. When a description is longer, it also has `description_chunks`, the number of pieces it has in total. Read another piece only when it could change what you write, with `python3 ${CLAUDE_SKILL_DIR}/scripts/read_description.py --report-dir <report_dir> --key KEY --chunk N`, where `KEY` is a ticket's or an epic's key, or a pull request's `url`.
+The brief holds only the first part of each epic's and ticket's Jira description, and of each pull request's. When a description is longer, it also has `description_chunks`, the number of pieces it has in total. Read another piece only when it could change what you write, with `python3 ${CLAUDE_SKILL_DIR}/scripts/read_description.py --report <report> --key KEY --chunk N`, where `KEY` is a ticket's or an epic's key, or a pull request's `url`.
 
 ### How to write each field of content.json
 
@@ -117,7 +119,7 @@ END_OF_FILE
 ## 3. Finish
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/finish_report.py --report-dir <report_dir>
+python3 ${CLAUDE_SKILL_DIR}/scripts/finish_report.py --report <report>
 ```
 
 It writes the report, draws the charts and checks it, printing only what failed. For content failures, fix `content.json` and run it again until it passes. For data, model or chart failures, report the failed checks to the user; changing prose cannot repair them. Never edit the report by hand, and never give the user a report that fails.

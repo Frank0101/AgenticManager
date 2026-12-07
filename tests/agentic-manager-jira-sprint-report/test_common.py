@@ -311,32 +311,33 @@ class FilesTest(unittest.TestCase):
         self.tmp = os.path.realpath(tmp.name)
         self.folder = os.path.join(self.tmp, "jira-sprint-reports")
         os.makedirs(self.folder)
-        for module in (common, output_file):
-            patcher = mock.patch.object(
-                module, "output_folder", return_value=(self.folder, False))
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(
+            output_file, "output_folder", return_value=(self.folder, False))
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
-    def test_write_json(self):
-        path = os.path.join(self.folder, "PROJ-Sprint-7", "_raw", "data.json")
-        common.write_json(path, {"x": [1]})
+    def test_write_report_json(self):
+        path = common.write_report_json(
+            "PROJ-Sprint-7_26-03-16", "_raw/data.json", {"x": [1]})
+        self.assertEqual(path, os.path.join(
+            self.folder, "PROJ-Sprint-7_26-03-16", "_raw", "data.json"))
         with open(path, encoding="utf-8") as f:
             self.assertEqual(f.read(), output_file.json_text({"x": [1]}))
 
     def test_nothing_is_written_outside_the_output_folder(self):
         os.symlink(self.tmp, os.path.join(self.folder, "link"))
         cases = [
-            ("a sibling folder", os.path.join(self.tmp, "other", "data.json"),
+            ("a sibling folder", "../other", "data.json", os.path.join(self.tmp, "other", "data.json"),
              "without \\.\\."),
-            ("the parent folder", os.path.join(self.tmp, "data.json"),
-             "without \\.\\."),
-            ("through a symbolic link", os.path.join(self.folder, "link", "data.json"),
-             "without \\.\\."),
+            ("the parent folder", "..", "data.json", os.path.join(
+                self.tmp, "data.json"), "without \\.\\."),
+            ("through a symbolic link", "link", "data.json", os.path.join(self.tmp, "data.json"),
+             "leads outside the output folder"),
         ]
-        for name, path, expected in cases:
+        for name, report, file, path, expected in cases:
             with self.subTest(name):
                 with self.assertRaisesRegex(SystemExit, expected):
-                    common.write_report_file(path, "{}")
+                    common.write_report_text(report, file, "{}")
                 self.assertFalse(os.path.exists(path))
 
     def test_report_label(self):

@@ -14,7 +14,7 @@ import re
 import sys
 from datetime import date
 
-from common import (folder_problem, days, BLOCKED_STATUSES, GOAL_VERDICTS, HIGH_PRIORITIES, CHARTS_DIR, CHART_IMAGE, HEADING, INLINE_LINK, SENTENCE_BREAK, link_text, BANNED_WORDS, expected_files, CHART_FILES, COMMENTARY_WORDS, DATA_FILE, FIELD_HEADER, ISSUE_KEY,
+from common import (add_report_argument, report_folder, folder_problem, days, BLOCKED_STATUSES, GOAL_VERDICTS, HIGH_PRIORITIES, CHARTS_DIR, CHART_IMAGE, HEADING, INLINE_LINK, SENTENCE_BREAK, link_text, BANNED_WORDS, expected_files, CHART_FILES, COMMENTARY_WORDS, DATA_FILE, FIELD_HEADER, ISSUE_KEY,
                     BOLD_RULE, DATE_RULE, ESTIMATE_RULE, FORMAT_RULES, GITHUB_CELL, JIRA_CELL, KEY_LIST, LEFT_OUT_REASONS, LIST_RULE,
                     EPICS_HEADING, METRICS_HEADING, NOTHING_TO_VERIFY, NOTHING_UNTRACKED, RETRO_HEADING, STATUS_HEADING, TIMELINE_HEADING, UNTRACKED_HEADING, UNTRACKED_OPEN_PULLS, UNTRACKED_SUBTITLE,
                     TICKET_ESTIMATE,
@@ -50,9 +50,10 @@ CAVEATS = ("resolved without delivery",
            "is reconstructed from changelogs")
 
 
-def check_report(report_dir):
-    """Every check of the report in `report_dir`, against its data.json: the
+def check_report(report):
+    """Every check of the report in the report folder `report`, against its data.json: the
     Checker holding what passed and what failed."""
+    report_dir = report_folder(report)
     data = read_json(os.path.join(report_dir, DATA_FILE))
     with open(os.path.join(report_dir, report_file(data["label"])), encoding="utf-8") as f:
         md = f.read()
@@ -1171,10 +1172,9 @@ def main():
     parser = argparse.ArgumentParser(
         description=(__doc__ or "").split("\n\n")[0],
         epilog="Prints every check and exits non-zero if any fails.")
-    parser.add_argument("--report-dir", required=True,
-                        help="report folder holding data.json and the report")
+    add_report_argument(parser)
     args = parser.parse_args()
-    sys.exit(check_report(args.report_dir).report())
+    sys.exit(check_report(args.report).report())
 
 
 if __name__ == "__main__":

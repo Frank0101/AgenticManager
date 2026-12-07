@@ -22,7 +22,7 @@ import prepare_report  # noqa: E402
 
 REPORT_DIR = "/out/jira-sprint-reports/PROJ-Sprint-7_26-03-16"
 FETCHED = {"sprint_id": 7, "label": "PROJ-Sprint-7",
-           "report_dir": REPORT_DIR, "temporary": False}
+           "report": "PROJ-Sprint-7_26-03-16", "temporary": False}
 
 
 class MainTest(unittest.TestCase):
@@ -34,13 +34,13 @@ class MainTest(unittest.TestCase):
             runs.append(("fetch", args.project))
             return dict(FETCHED)
 
-        def build(report_dir):
-            runs.append(("build", report_dir))
-            return f"{report_dir}/data.json", ["original commitment: 1 spell(s)"]
+        def build(report):
+            runs.append(("build", report))
+            return f"{REPORT_DIR}/data.json", ["original commitment: 1 spell(s)"]
 
-        def brief(report_dir):
-            runs.append(("brief", report_dir))
-            return os.path.join(report_dir, "brief.json")
+        def brief(report):
+            runs.append(("brief", report))
+            return os.path.join(REPORT_DIR, "brief.json")
         out, err = io.StringIO(), io.StringIO()
         with mock.patch.object(prepare_report, "fetch_sprint", side_effect=fetch), \
                 mock.patch.object(prepare_report, "build_data", side_effect=build), \
@@ -52,8 +52,8 @@ class MainTest(unittest.TestCase):
 
     def test_runs_the_steps_in_order(self):
         out, err, runs = self.main("--project", "PROJ")
-        self.assertEqual(runs, [("fetch", "PROJ"), ("build", REPORT_DIR),
-                                ("brief", REPORT_DIR)])
+        self.assertEqual(runs, [("fetch", "PROJ"), ("build", "PROJ-Sprint-7_26-03-16"),
+                                ("brief", "PROJ-Sprint-7_26-03-16")])
         # One line of JSON: the fetch's, plus the brief and content.json's
         # path for output_file.py; the build's summary goes to stderr.
         self.assertEqual(len(out.splitlines()), 1)

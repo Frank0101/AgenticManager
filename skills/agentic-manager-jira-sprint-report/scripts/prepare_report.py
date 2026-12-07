@@ -28,12 +28,11 @@ def prepare(args):
     `content_path`, content.json's path for output_file.py. The build's
     summary goes to stderr, as progress."""
     fetched = fetch_sprint(args)
-    report_dir = fetched["report_dir"]
-    data, summary = build_data(report_dir)
+    data, summary = build_data(fetched["report"])
     sys.stderr.write("".join(f"{line}\n" for line in [
                      *summary, f"wrote {data}"]))
-    return {**fetched, "brief": write_brief(report_dir),
-            "content_path": f"{os.path.basename(report_dir)}/{CONTENT_FILE}"}
+    return {**fetched, "brief": write_brief(fetched["report"]),
+            "content_path": f"{fetched['report']}/{CONTENT_FILE}"}
 
 
 def main():

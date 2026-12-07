@@ -1,5 +1,5 @@
-"""Write the sprint report Markdown from <report_dir>/data.json and the agent's
-text in <report_dir>/content.json.
+"""Write the sprint report Markdown from <report>/data.json and the agent's
+text in <report>/content.json.
 
 Everything but content.json's text is generated here, in the vocabulary and
 formats set out in common.py: a fixed layout lets readers find the same figure
@@ -14,12 +14,12 @@ import os
 import re
 from typing import cast
 
-from common import (browse_url, epic_title, SENTENCE_BREAK, CHART_FILES, COMMENTARY_WORDS, CONTENT_FILE, DATA_FILE, EPIC_COMMENTARY_WORDS, FIELD_HEADER,
+from common import (add_report_argument, report_folder, browse_url, epic_title, SENTENCE_BREAK, CHART_FILES, COMMENTARY_WORDS, CONTENT_FILE, DATA_FILE, EPIC_COMMENTARY_WORDS, FIELD_HEADER,
                     EPICS_HEADING, GITHUB_CELL, JIRA_CELL, METRICS_HEADING, NO_EPIC, NOTHING_TO_VERIFY, NOTHING_UNTRACKED, RETRO_HEADING, TIMELINE_HEADING, OUTCOME_COLOURS, UNTRACKED_HEADING, UNTRACKED_OPEN_PULLS, UNTRACKED_SUBTITLE, PULL_STATES, RETRO_NOTES, SCOPE_GROUPS, STATUS_HEADING,
                     ACHIEVEMENTS_WORDS, BLOCKERS_WORDS, GOAL_REASON_WORDS, SMALL_TYPE, ai_marked, chart_image, html_table,
                     display_date, epic_groups, estimate, key_order, no_work_text, read_json, parse_ts, plural, pts, qty, ratio,
                     report_file, scope_group_label, sprint_key, text_rule_problems, ticket_ref, unit, whole_percentage,
-                    word_count, write_report_file)
+                    word_count, write_report_text)
 
 
 # The timeline's event tags: (label, background, text colour). Each sets both
@@ -42,17 +42,16 @@ UNESTIMATED = ("of them without an estimate", "unestimated")
 FROM_COMMITMENT = ("of them from the commitment", "from the commitment")
 
 
-def write_report(report_dir):
-    """Write the report in `report_dir` from its data.json and content.json,
+def write_report(report):
+    """Write the report in the report folder `report` from its data.json and content.json,
     and return its path; exits, writing nothing, when content.json breaks a
     rule, each problem naming the field to fix."""
+    report_dir = report_folder(report)
     data = read_json(os.path.join(report_dir, DATA_FILE))
     content = cast(dict, strip_em_dashes(
         read_json(os.path.join(report_dir, CONTENT_FILE))))
     validate_content(content, data)
-    out = os.path.join(report_dir, report_file(data["label"]))
-    write_report_file(out, Report(data, content).build())
-    return out
+    return write_report_text(report, report_file(data["label"]), Report(data, content).build())
 
 
 def strip_em_dashes(value):
@@ -606,13 +605,12 @@ def were(count):
 def main():
     parser = argparse.ArgumentParser(
         description=(__doc__ or "").split("\n\n")[0],
-        epilog="Writes <report_dir>/<label>_Sprint_Report.md, or nothing when content.json breaks a rule,\n"
+        epilog="Writes <report>/<label>_Sprint_Report.md, or nothing when content.json breaks a rule,\n"
         "each problem naming the field to fix.",
         formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--report-dir", required=True,
-                        help="report folder holding data.json and content.json")
+    add_report_argument(parser)
     args = parser.parse_args()
-    print("wrote", write_report(args.report_dir))
+    print("wrote", write_report(args.report))
 
 
 if __name__ == "__main__":

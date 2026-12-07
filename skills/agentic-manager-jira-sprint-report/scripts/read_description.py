@@ -8,7 +8,7 @@ description_chunks and pull_chunks cut the pieces, as they do for the brief.
 import argparse
 import os
 
-from common import DATA_FILE, description_chunks, pull_chunks, read_json
+from common import add_report_argument, report_folder, DATA_FILE, description_chunks, pull_chunks, read_json
 
 
 def descriptions(data):
@@ -26,14 +26,14 @@ def descriptions(data):
 def main():
     parser = argparse.ArgumentParser(
         description=(__doc__ or "").split("\n\n")[0])
-    parser.add_argument("--report-dir", required=True,
-                        help="report folder holding data.json")
+    add_report_argument(parser)
     parser.add_argument("--key", required=True,
                         help="a ticket or epic key, or an untracked pull request's url")
     parser.add_argument("--chunk", type=int, default=1,
                         help="which chunk, from 1")
     args = parser.parse_args()
-    found = descriptions(read_json(os.path.join(args.report_dir, DATA_FILE)))
+    found = descriptions(read_json(os.path.join(
+        report_folder(args.report), DATA_FILE)))
     if args.key not in found:
         raise SystemExit(
             f"no ticket, epic or untracked pull request {args.key} in the report")
