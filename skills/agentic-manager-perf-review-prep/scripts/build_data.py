@@ -15,7 +15,7 @@ import os
 import statistics
 from collections import Counter
 
-from common import (BINS_PER_DECADE, calendar_week, calendar_weeks, latest_day, newest_key, DATA, FOCUS_SHARE, MAX_GROUPS, OBSERVATION_HEADINGS, SUMMARY_FILES, SUMMARY_PARTS, VALUED_PARTS, PREVIOUS_ID, SELF_ID, point_id, project_of, PERSON, WORK_LISTS, epic_of, jira_search_url, pull_search_url, period_days, prep_dir, raw_work_problems,
+from common import (VALUES, company_setting, BINS_PER_DECADE, calendar_week, calendar_weeks, latest_day, newest_key, DATA, FOCUS_SHARE, MAX_GROUPS, OBSERVATION_HEADINGS, SUMMARY_FILES, SUMMARY_PARTS, VALUED_PARTS, PREVIOUS_ID, SELF_ID, point_id, project_of, PERSON, WORK_LISTS, epic_of, jira_search_url, pull_search_url, period_days, prep_dir, raw_work_problems,
                     is_sub_task, read_json, read_raw_work, work_items, write_prep_file)
 
 # The searches data.json links to, by what they find: each list's, and the
@@ -38,7 +38,7 @@ def build_data(prep):
     if missing := [name for name, summary in summaries.items() if summary is None]:
         raise SystemExit(f"{', '.join(SUMMARY_FILES[name] for name in missing)} missing: record them first, "
                          "in steps 3 and 4")
-    return write_prep_file(prep, DATA, build(raws, person, summaries))
+    return write_prep_file(prep, DATA, build(raws, person, summaries, company_setting(VALUES)))
 
 
 def read_summaries(prep):
@@ -57,7 +57,7 @@ def raws_problems(raws, days):
     return [problem for source, raw in raws.items() for problem in raw_work_problems(source, raw, days)]
 
 
-def build(raws, person, summaries):
+def build(raws, person, summaries, values):
     """data.json from `raws`, every source's raw file, for the period in
     `person`: weeks, the period's calendar weeks, and for each
     source its items, its facts and its searches' addresses; a Notion page
@@ -65,7 +65,9 @@ def build(raws, person, summaries):
     part of one; observations, the points of `summaries`' current manager
     feedback, other feedback, notes and Slack, by observations();
     previous, the previous feedback, and self, the self-reflection, each by
-    feedback_parts(), null when it has no points."""
+    feedback_parts(), null when it has no points; and values, `values`, the
+    company's, each with its meaning, which VS Values weighs and the
+    briefs give."""
     weeks = calendar_weeks(person["start"], person["end"])
     data: dict = {"weeks": weeks}
     for source, raw in raws.items():
@@ -78,17 +80,18 @@ def build(raws, person, summaries):
     data["observations"] = observations(summaries)
     data["previous"] = feedback_parts(summaries["previous"], PREVIOUS_ID)
     data["self"] = feedback_parts(summaries["self"], SELF_ID)
+    data["values"] = values
     return data
 
 
-def data_problems(data, raws, person, summaries):
+def data_problems(data, raws, person, summaries, values):
     """Why `data` isn't data.json as build() makes it from `raws`, every
-    source's raw file or None while one is missing, and `summaries`, empty
-    when it is."""
+    source's raw file or None while one is missing, `summaries` and
+    `values`, empty when it is."""
     if problems := raws_problems(raws, period_days(person)):
         return problems
-    if data != build(raws, person, summaries):
-        return ["data.json doesn't match the raw files and summaries it is built from: run prepare_report.py again"]
+    if data != build(raws, person, summaries, values):
+        return ["data.json doesn't match the raw files, summaries and company values it is built from: run prepare_report.py again"]
     return []
 
 

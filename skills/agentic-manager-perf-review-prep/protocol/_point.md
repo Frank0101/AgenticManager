@@ -2,7 +2,7 @@
 
 Make the person the subject of a point: what they did, or what happened because of them. When it is someone's judgement, say whose, such as "Jane's review saved the release, as Sam put it", not "Sam praised Jane's review". A judgement the source only reports from someone else keeps both whose it is and who reports it. A figure keeps who the source says reported it and, when it says so, who checked it.
 
-A point is one sentence in your words, never copied, that stands on its own: say what it is about, such as a promotion, so it reads without its source. It is up to {{point_words}} words, fewer when the point is simple.
+A point is one sentence in your words, never copied, that says no more than the source does, its caveats included, and stands on its own: say what it is about, such as a promotion, so it reads without its source. It is up to {{point_words}} words, fewer when the point is simple.
 
 A judgement of the person's character or intentions, such as "has a negative attitude", becomes the behaviours and their effects the source describes; when it describes none, keep it as the source puts it. A judgement that continues a behaviour described elsewhere joins that point: write the point from the behaviour, and say whose the judgement is.
 

@@ -13,23 +13,25 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
 import common  # noqa: E402
 import prepare_report  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import OBSERVATIONS_BRIEF, DATA, PREP, STEP_CHANGE_BRIEF, WORK_IMPACT_BRIEF, temp_output, write_prep  # noqa: E402
+from prep_fixture import VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA, PREP, STEP_CHANGE_BRIEF, WORK_IMPACT_BRIEF, temp_output, write_prep  # noqa: E402
 
 
 class PrepareReportTest(unittest.TestCase):
     def test_prepare(self):
-        # data.json and the three briefs, then a task for each: its protocol
+        # data.json and the four briefs, then a task for each: its protocol
         # filled in, the person, its own brief's path and the command that
         # records what it writes, with the shape of its answer.
         folder = temp_output(self)
         write_prep(folder, data=None, observations_brief=None, observations_content=None,
                    step_change_brief=None, step_change_content=None, work_impact_brief=None,
-                   work_impact_content=None, report=False)
+                   work_impact_content=None, vs_values_brief=None, vs_values_content=None, report=False)
         prepared = prepare_report.prepare(PREP)
-        brief, step_change_brief, work_brief = prepared["briefs"]
+        brief, values_brief, step_change_brief, work_brief = prepared["briefs"]
         self.assertEqual((common.read_json(os.path.join(folder, PREP, "data.json")), common.read_json(brief),
-                          common.read_json(step_change_brief), common.read_json(work_brief)),
-                         (DATA, OBSERVATIONS_BRIEF, STEP_CHANGE_BRIEF, WORK_IMPACT_BRIEF))
+                          common.read_json(values_brief), common.read_json(
+                              step_change_brief),
+                          common.read_json(work_brief)),
+                         (DATA, OBSERVATIONS_BRIEF, VS_VALUES_BRIEF, STEP_CHANGE_BRIEF, WORK_IMPACT_BRIEF))
         read_alone = "## What to read\n\nThe brief, at the path below, holds all you need; read nothing else."
         # name: (task, in its text, not in its text)
         cases = [("work-impact", [f"about {common.WORDS['work_impact_line']} words for the impact line and "
@@ -44,6 +46,10 @@ class PrepareReportTest(unittest.TestCase):
                                    common.OBSERVATIONS_SHAPE, brief, read_alone,
                                    f"set_observations.py --prep {PREP} <<'END_OF_INPUT'"],
                   ["step change", step_change_brief]),
+                 ("vs-values", [f"about {common.WORDS['vs_value']} words", "## How to weigh a value",
+                                "## How to use the self-reflection", common.VS_VALUES_SHAPE, values_brief, read_alone,
+                                f"set_vs_values.py --prep {PREP} <<'END_OF_INPUT'"],
+                  ["## How to write the context", brief + "\n"]),
                  ("step-change", [f"about {common.WORDS['step_change']} words",
                                   "## How to write the rows", '{"summary": "...", "rows": [{"previous_point": "P-I1"',
                                   step_change_brief, read_alone, f"set_step_change.py --prep {PREP} <<'END_OF_INPUT'"],
@@ -74,7 +80,7 @@ class PrepareReportTest(unittest.TestCase):
                    report=False, previous=empty)
         prepared = prepare_report.prepare(PREP)
         self.assertEqual([line.split(":", 1)[0]
-                         for line in prepared["tasks"]], ["Task work-impact", "Task observations"])
+                         for line in prepared["tasks"]], ["Task work-impact", "Task observations", "Task vs-values"])
         self.assertIsNone(common.read_json(os.path.join(
             folder, PREP, common.STEP_CHANGE_CONTENT)))
 

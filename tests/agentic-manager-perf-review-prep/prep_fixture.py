@@ -166,6 +166,9 @@ PREVIOUS = {
 # The self-reflection as data.json holds it, the same way.
 SELF = {"going_well": [{"id": "S-G1", "point": "Jane grew into leading the migration, as Jane sees it",
                         "values": ["Ownership"]}], "to_improve": [], "context": []}
+VALUES = [{"value": "Ownership", "meaning": "Sees work through to its end"},
+          {"value": "Teamwork", "meaning": "Succeeds with others"}]
+VALUE_NAMES = [value["value"] for value in VALUES]
 DATA = {"weeks": WEEKS,
         "jira": {**WORK_ITEMS["jira"], "counts": {"created": 1, "resolved": 1},
                  "epic_order": ["PROJ-1"],
@@ -204,7 +207,7 @@ DATA = {"weeks": WEEKS,
                                         "&type=pullrequests"}},
         "notion": {"created": [{**page, "week": ["2026-08-10", "2026-08-16"]} for page in WORK_ITEMS["notion"]["created"]],
                    "counts": {"created": 1}},
-        "observations": OBSERVATIONS, "previous": PREVIOUS, "self": SELF}
+        "observations": OBSERVATIONS, "previous": PREVIOUS, "self": SELF, "values": VALUES}
 # Two more Jira models, worked out by hand, each changing DATA's resolved
 # issues and the facts they give. In the first, the issues with no epic hold
 # the most, so the main focus lists them before the epic: PROJ-12 and PROJ-14
@@ -244,9 +247,6 @@ SLACK = {"going_well": [{"point": "Explained the outage's cause in the incident 
 SLACK_LINK = "https://acme.slack.com/archives/C1/p1"
 SLACK_ITEM = {"date": "2026-08-20", "link": SLACK_LINK,
               "description": "In a cross-team channel, posted the billing rollout plan; three people asked follow-ups"}
-VALUES = [{"value": "Ownership", "meaning": "Sees work through to its end"},
-          {"value": "Teamwork", "meaning": "Succeeds with others"}]
-VALUE_NAMES = [value["value"] for value in VALUES]
 # Where the report is written, beside the vault, for the links to notes,
 # which it writes relative to it.
 REPORT_FOLDER = "/vault/.out/perf-review-preps/Jane-Doe_26-11-10"
@@ -317,6 +317,24 @@ OBSERVATIONS_BRIEF = {"person": "Jane Doe", "values": VALUES,
                       "self": {"going_well": [{"id": "S-G1", "point": "Jane grew into leading the migration, as Jane sees "
                                                "it"}], "to_improve": [], "context": []}}
 
+# The agent's line on each company value, from DATA's points: Ownership
+# green, resting on G2, G4 and I3 with the self-reflection's S-G1, then
+# Teamwork black, on G3 alone; and the brief it is written from, worked out
+# by hand: the values with their meanings, the points of going well and to
+# improve with their ids, and the self-reflection's points of the two.
+VS_VALUES_CONTENT = {"values": [
+    {"value": "Ownership", "dot": "green", "evidence": ["G2", "G4", "I3", "S-G1"],
+     "line": "Owns the billing migration and keeps to its plan, growing into leading it, though delays are flagged late."},
+    {"value": "Teamwork", "dot": "black", "evidence": ["G3"],
+     "line": "Explains outages to the teams around them, too little yet to judge."}]}
+# The same with every value black and citing no point, for a data.json
+# whose points differ from DATA's.
+BLACK_VS_VALUES = {"values": [{"value": value, "dot": "black", "line": "Too little yet to judge.", "evidence": []}
+                              for value in VALUE_NAMES]}
+VS_VALUES_BRIEF = {"person": "Jane Doe", "values": VALUES,
+                   **{part: STEP_CHANGE_BRIEF[part] for part in ("going_well", "to_improve")},
+                   "self": {part: SELF[part] for part in ("going_well", "to_improve")}}
+
 
 def temp_output(test):
     """The skill's output folder in a temporary folder, for `test`: a config
@@ -382,15 +400,17 @@ WORK_IMPACT_BRIEF = {"person": "Jane Doe",
 def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
                other=OTHER_FEEDBACK, previous=PREVIOUS_FEEDBACK, self_feedback=SELF_FEEDBACK, notes=NOTES, data=DATA, slack=SLACK, raw_work=WORK_RAW,
                observations_brief=OBSERVATIONS_BRIEF, observations_content=OBSERVATIONS_CONTENT, step_change_brief=STEP_CHANGE_BRIEF, step_change_content=STEP_CHANGE_CONTENT,
-               work_impact_brief=WORK_IMPACT_BRIEF, work_impact_content=WORK_IMPACT_CONTENT, report=True):
+               work_impact_brief=WORK_IMPACT_BRIEF, work_impact_content=WORK_IMPACT_CONTENT,
+               vs_values_brief=VS_VALUES_BRIEF, vs_values_content=VS_VALUES_CONTENT, report=True):
     """Writes the prep `prep` in the output folder `folder`, holding `person`,
     `manager`, `other`, `previous`, `self_feedback`, `notes`, `data`, `slack`, `observations_brief`,
-    `observations_content`, `step_change_brief`, `step_change_content`, `work_impact_brief` and
-    `work_impact_content`, each left out when None, the _raw folder, with
+    `observations_content`, `step_change_brief`, `step_change_content`, `work_impact_brief`,
+    `work_impact_content`, `vs_values_brief` and `vs_values_content`, each left out when None, the _raw folder, with
     `raw_work`, each source's raw file, unless None, and, with `report` and
     both a person and data, the report as finish_report.py writes it, with
     its charts, each an empty drawing, its recaps OBSERVATIONS_CONTENT's when
-    `observations_content` is None, its step change STEP_CHANGE_CONTENT's when `step_change_content` is
+    `observations_content` is None, its values VS_VALUES_CONTENT's when `vs_values_content` is, its
+    step change STEP_CHANGE_CONTENT's when `step_change_content` is
     and its work and impact WORK_IMPACT_CONTENT's when `work_impact_content` is, as if they went after
     the report was written."""
     os.makedirs(os.path.join(folder, prep, "_raw"), exist_ok=True)
@@ -409,7 +429,8 @@ def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
                                                                               step_change_brief),
                         ("step_change_content.json", step_change_content),
                         ("work_impact_brief.json", work_impact_brief), (
-                            "work_impact_content.json", work_impact_content)):
+                            "work_impact_content.json", work_impact_content),
+                        ("vs_values_brief.json", vs_values_brief), ("vs_values_content.json", vs_values_content)):
         if value is not None:
             with open(os.path.join(folder, prep, name), "w", encoding="utf-8") as f:
                 json.dump(value, f)
@@ -423,4 +444,5 @@ def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
             f.write(make_report.render(
                 person, data, os.path.join(
                     folder, prep), observations_content or OBSERVATIONS_CONTENT,
-                step_change_content or STEP_CHANGE_CONTENT, work_impact_content or WORK_IMPACT_CONTENT))
+                vs_values_content or VS_VALUES_CONTENT, work_impact_content or WORK_IMPACT_CONTENT,
+                step_change_content or STEP_CHANGE_CONTENT))

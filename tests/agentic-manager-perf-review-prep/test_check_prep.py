@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
 import check_prep  # noqa: E402
 import common  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import (WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, MANAGER_FEEDBACK, NOTES, OTHER_FEEDBACK, PERSON, PREVIOUS_FEEDBACK, PREP,
+from prep_fixture import (VS_VALUES_CONTENT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, MANAGER_FEEDBACK, NOTES, OTHER_FEEDBACK, PERSON, PREVIOUS_FEEDBACK, PREP,
                           SLACK, DATA, WORK_RAW, temp_output, write_prep)  # noqa: E402
 
 TODAY = date(2026, 11, 10)
@@ -71,7 +71,7 @@ class CheckTest(unittest.TestCase):
                   "evidence must each be of a day"),
                  ("no data", {"data": None}, None, "_charts, data.json"),
                  ("data changed by hand", {"data": {**DATA, "jira": {**DATA["jira"], "focus": []}}},
-                  None, "data.json: data.json doesn't match the raw files and summaries it is built from"),
+                  None, "data.json: data.json doesn't match the raw files, summaries and company values it is built from"),
                  ("a raw file missing", {"raw_work": {"jira": WORK_RAW["jira"], "github": WORK_RAW["github"]}},
                   None, "data.json: the work's raw files are missing"),
                  ("a raw file that breaks its rules", {"raw_work": {**WORK_RAW, "github": {
@@ -80,6 +80,10 @@ class CheckTest(unittest.TestCase):
                   None, "missing observations_content.json"),
                  ("observations content that breaks a rule", {"observations_content": {**OBSERVATIONS_CONTENT, "to_improve": {"recap": "", "self": []}}},
                   None, "observations_content.json: observations_content.json's to_improve is empty"),
+                 ("no VS Values", {"vs_values_content": None},
+                  None, "missing vs_values_content.json"),
+                 ("VS Values out of order", {"vs_values_content": {"values": VS_VALUES_CONTENT["values"][::-1]}},
+                  None, "vs_values_content.json: vs_values_content.json must list the green values first"),
                  ("no step change", {"step_change_content": None},
                   None, "missing step_change_content.json"),
                  ("a step change row missing", {"step_change_content": {**STEP_CHANGE_CONTENT, "rows": STEP_CHANGE_CONTENT["rows"][:1]}},

@@ -13,37 +13,40 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
 import common  # noqa: E402
 import make_brief  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import OBSERVATIONS_BRIEF, DATA, PERSON, PREP, STEP_CHANGE_BRIEF, VALUES, WORK_IMPACT_BRIEF, temp_output, write_prep  # noqa: E402
+from prep_fixture import VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA, PERSON, PREP, STEP_CHANGE_BRIEF, VALUES, WORK_IMPACT_BRIEF, temp_output, write_prep  # noqa: E402
 
 
 class MakeBriefTest(unittest.TestCase):
     def test_build_briefs(self):
         # The fixture's briefs, worked out by hand from its data.json: each
         # table's points in its order, a point naming two values with both;
-        # the observations' with the values and the work's main focus, the
-        # step change's with the points' ids and the previous feedback, the
+        # the observations' with the values and the work's main focus, VS
+        # Values' with the values and the points of going well and to improve
+        # with their ids, the self-reflection's too, the step change's with the points' ids and the previous feedback, the
         # work's with its items grouped, each group by its latest, and the
         # points with their ids, the previous feedback's and the
         # self-reflection's too; each feedback null when it has none.
-        self.assertEqual((make_brief.build_brief(PERSON, DATA, VALUES), make_brief.build_step_change_brief(PERSON, DATA),
-                          make_brief.build_work_impact_brief(PERSON, DATA)),
-                         (OBSERVATIONS_BRIEF, STEP_CHANGE_BRIEF, WORK_IMPACT_BRIEF))
+        self.assertEqual((make_brief.build_brief(PERSON, DATA), make_brief.build_vs_values_brief(PERSON, DATA),
+                          make_brief.build_step_change_brief(PERSON, DATA), make_brief.build_work_impact_brief(PERSON, DATA)),
+                         (OBSERVATIONS_BRIEF, VS_VALUES_BRIEF, STEP_CHANGE_BRIEF, WORK_IMPACT_BRIEF))
         none = {**DATA, "previous": None, "self": None}
         for name, brief in (("step change", make_brief.build_step_change_brief(PERSON, none)),
                             ("work", make_brief.build_work_impact_brief(PERSON, none))):
             with self.subTest(name):
                 self.assertIsNone(brief["previous"])
-        self.assertIsNone(
-            make_brief.build_work_impact_brief(PERSON, none)["self"])
+        for name, brief in (("work", make_brief.build_work_impact_brief(PERSON, none)),
+                            ("values", make_brief.build_vs_values_brief(PERSON, none))):
+            with self.subTest(name):
+                self.assertIsNone(brief["self"])
 
     def test_write_briefs(self):
-        # All three written to the prep folder, the observations' with the
-        # config's company values.
+        # All four written to the prep folder, the observations' and VS
+        # Values' with the config's company values.
         folder = temp_output(self)
-        write_prep(folder, observations_brief=None,
+        write_prep(folder, observations_brief=None, vs_values_brief=None,
                    step_change_brief=None, work_impact_brief=None, report=False)
         self.assertEqual([common.read_json(path) for path in make_brief.write_briefs(PREP)],
-                         [OBSERVATIONS_BRIEF, STEP_CHANGE_BRIEF, WORK_IMPACT_BRIEF])
+                         [OBSERVATIONS_BRIEF, VS_VALUES_BRIEF, STEP_CHANGE_BRIEF, WORK_IMPACT_BRIEF])
 
     def test_a_group_lists_every_item(self):
         # A group lists every item, the newest first, each a line, however

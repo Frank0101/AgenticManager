@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
 import build_data  # noqa: E402
 import common  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import (DATA, DATA_BY_PROJECT, DATA_NO_EPIC_FIRST, PERSON, PREP, SUMMARIES, WEEKS, WORK_RAW,  # noqa: E402
+from prep_fixture import (VALUES, DATA, DATA_BY_PROJECT, DATA_NO_EPIC_FIRST, PERSON, PREP, SUMMARIES, WEEKS, WORK_RAW,  # noqa: E402
                           temp_output, write_prep)
 
 
@@ -24,7 +24,7 @@ class BuildDataTest(unittest.TestCase):
         # them, its facts, such as the main focus of its one resolved issue,
         # the charts' series and each search's address.
         self.assertEqual(build_data.build(
-            WORK_RAW, PERSON, SUMMARIES), DATA)
+            WORK_RAW, PERSON, SUMMARIES, VALUES), DATA)
 
     def test_no_points_field(self):
         # A site with no story points field has no search for the estimated
@@ -65,7 +65,7 @@ class BuildDataTest(unittest.TestCase):
             with self.subTest(start):
                 person = {**PERSON, "start": start, "end": end}
                 weeks = build_data.build(
-                    {}, person, SUMMARIES)["weeks"]
+                    {}, person, SUMMARIES, VALUES)["weeks"]
                 self.assertEqual((weeks, len(weeks)),
                                  (common.calendar_weeks(start, end), count))
                 self.assertEqual((weeks[0][0], weeks[-1][1]), (start, end))

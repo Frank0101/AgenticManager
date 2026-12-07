@@ -201,8 +201,8 @@ PAGES_HEADING = "Pages created"
 # of them, with the self-reflection's points the recap cites after the
 # undated ones: the self-reflection only adds detail to what the period's
 # points show, so a reader sees which of its points the recap rests on, and
-# no other. The recap and the table leave the company values out, though the
-# points keep them, for a section on the values to come. Each point's
+# no other. The recap and the table leave the company values out, which VS
+# Values weighs from the values the points keep. Each point's
 # source, by the summary file it comes from, as the report names it; and
 # what a reading's reference names, by its source, beside the day it was
 # seen on, or a page, which has no day, by its title.
@@ -214,6 +214,21 @@ OBSERVATION_SOURCES = {"manager": "Manager feedback", "other": "Other feedback",
                        "notes": "Manager's notes", "slack": "Slack"}
 REFERENCE_NAMES = {"notes": "Journal", "slack": "Slack"}
 PAGE_REFERENCE = "Page"
+# VS Values, after the Observations: a line for each company value, its dot
+# and the agent's sentence on how the person shows it, from every point of
+# going well and to improve that bears on it, the green first, then the red,
+# then the black, there for completeness: a value where the good and the
+# gaps balance, or with too little to judge. Each line's points fold under
+# it, as the observations' tables do, in the order it cites them; a green or
+# red line rests on at least one point of the period.
+VS_VALUES_HEADING = "VS Values"
+VS_VALUES_SUBTITLE = ("*How the period's points show each company value: 🟢 where the good prevails, 🔴 where what "
+                      "is missing does, ⚫ where they balance or there is too little to judge.*")
+DOTS = {"green": "🟢", "red": "🔴", "black": "⚫"}
+VS_VALUES_TASK = "vs-values"
+VS_VALUES_SHAPE = ('{"values": [{"value": "...", "dot": "green", "line": "...", "evidence": ["G2", "I1", "S-G1", ...]}, '
+                   '...]}')
+VS_VALUE_FIELDS = ("value", "dot", "line", "evidence")
 # The summaries recorded for a prep, by name: the four feedbacks and the
 # notes' and Slack's summaries.
 SUMMARY_FILES = {**FEEDBACK_FILES, "notes": NOTES, "slack": SLACK}
@@ -226,7 +241,7 @@ POINT_IDS = {"going_well": "G", "to_improve": "I", "context": "C"}
 PREVIOUS_ID = "P-"
 SELF_ID = "S-"
 # How the report names the two feedbacks' points: the work cites both, the
-# observations the self-reflection's.
+# observations and VS Values the self-reflection's.
 CITED_FEEDBACKS = {"previous": "Previous feedback", "self": "Self-reflection"}
 # A point's id written in a text, which only the rows' evidence may hold: the
 # report shows a cited point by its text, so an id in a summary means nothing.
@@ -295,7 +310,8 @@ WORK_KINDS = {"issue": "Jira", "epic": "Jira epic",
 NOTION_KEY = "Notion page"
 # What the agents read, each made from data.json, and what they write: one
 # recaps the observations, the context, going well and to improve, one
-# writes the work and its impact, and one the step change. Each text is
+# weighs the company values, one writes the work and its impact, and one the
+# step change. Each text is
 # about WORDS words, by what it is, fewer when there is little
 # to say. An agent writes up to any
 # number it is told and a little over a target, so it is told the target
@@ -304,12 +320,14 @@ NOTION_KEY = "Notion page"
 OBSERVATIONS_BRIEF = "observations_brief.json"
 STEP_CHANGE_BRIEF = "step_change_brief.json"
 WORK_IMPACT_BRIEF = "work_impact_brief.json"
+VS_VALUES_BRIEF = "vs_values_brief.json"
 OBSERVATIONS_CONTENT = "observations_content.json"
+VS_VALUES_CONTENT = "vs_values_content.json"
 STEP_CHANGE_CONTENT = "step_change_content.json"
 WORK_IMPACT_CONTENT = "work_impact_content.json"
-WORDS = {"recap": 450, "context": 150, "step_change": 150,
+WORDS = {"recap": 450, "context": 150, "vs_value": 30, "step_change": 150,
          "work_impact": 100, "work_impact_line": 30, "earlier_work": 30}
-MAX_WORDS = {"recap": 600, "context": 200, "step_change": 200,
+MAX_WORDS = {"recap": 600, "context": 200, "vs_value": 40, "step_change": 200,
              "work_impact": 130, "work_impact_line": 40, "earlier_work": 40}
 # The chart of the resolved issues by epic, beside the main focus.
 EPICS_CHART = "jira_epics.svg"
@@ -329,10 +347,11 @@ def expected_files(prep):
     self-reflection, the manager's notes on
     them, what their Slack messages show, the report's data, the brief of
     its observations and the agent's recaps of them, the brief of the
+    company values and the agent's line for each, the brief of the
     step change and the agent's step change, the brief of the work and its
     impact and the agent's account of it, the _raw folder of what each
     source gave, and the report with its _charts folder."""
-    return {PERSON, *FEEDBACK_FILES.values(), NOTES, SLACK, DATA, OBSERVATIONS_BRIEF, OBSERVATIONS_CONTENT, STEP_CHANGE_BRIEF, STEP_CHANGE_CONTENT,
+    return {PERSON, *FEEDBACK_FILES.values(), NOTES, SLACK, DATA, OBSERVATIONS_BRIEF, OBSERVATIONS_CONTENT, VS_VALUES_BRIEF, VS_VALUES_CONTENT, STEP_CHANGE_BRIEF, STEP_CHANGE_CONTENT,
             WORK_IMPACT_BRIEF, WORK_IMPACT_CONTENT, RAW_DIR, report_name(
                 prep),
             CHARTS_DIR}
@@ -820,6 +839,7 @@ def agent_files():
     says why its value breaks its rules against data.json, each called as
     check(value, data)."""
     return ((OBSERVATIONS_CONTENT, OBSERVATIONS_TASK, observations_content_problems),
+            (VS_VALUES_CONTENT, VS_VALUES_TASK, vs_values_content_problems),
             (WORK_IMPACT_CONTENT, WORK_IMPACT_TASK, work_impact_content_problems),
             (STEP_CHANGE_CONTENT, STEP_CHANGE_TASK, step_change_content_problems))
 
@@ -837,7 +857,7 @@ def observations_content_problems(observations_content, data):
                     and all(isinstance(cite, str) for cite in content["self"])
                     for content in observations_content.values())):
         return [f"{what} must be {OBSERVATIONS_SHAPE}"]
-    selfs = feedback_points(data["self"]) if data["self"] else {}
+    selfs = feedback_points(data["self"])
     problems = []
     for part in OBSERVATION_HEADINGS:
         field, text, cites = f"{what}'s {part}", *(
@@ -863,6 +883,59 @@ def observations_content_problems(observations_content, data):
             problems.append(
                 f"{field} names {', '.join(ids)}: say what the points show in words, and cite the "
                 "self-reflection's in self")
+    return problems
+
+
+def vs_values_content_problems(vs_values, data):
+    """Why `vs_values`, vs_values_content.json's, isn't a line for each of
+    data.json's company values, in `data`, empty when it is, as
+    VS_VALUES_SHAPE: each value once, its dot one of DOTS, the green first,
+    then the red, then the black, its line of at most its MAX_WORDS words,
+    naming no id, and its evidence the period's points of going well and to
+    improve and the self-reflection's, each once, a green or red line citing
+    at least one of the period's, and the self-reflection only beside one."""
+    what = VS_VALUES_CONTENT
+    if not (isinstance(vs_values, dict) and list(vs_values) == ["values"] and isinstance(vs_values["values"], list)
+            and all(isinstance(line, dict) and sorted(line) == sorted(VS_VALUE_FIELDS)
+                    and all(isinstance(line[name], str) for name in ("value", "dot", "line"))
+                    and isinstance(line["evidence"], list) and all(isinstance(item, str) for item in line["evidence"])
+                    for line in vs_values["values"])):
+        return [f"{what} must be {VS_VALUES_SHAPE}"]
+    lines = vs_values["values"]
+    named = [line["value"] for line in lines]
+    names = [value["value"] for value in data["values"]]
+    if sorted(named) != sorted(names):
+        return [f"{what} must have a line for each company value, once: {', '.join(names)}"]
+    period = {point["id"]
+              for part in VALUED_PARTS for point in data["observations"][part]}
+    selfs = set(feedback_points(data["self"]))
+    problems = []
+    for line in lines:
+        field = f"{what}'s {line['value']}"
+        if line["dot"] not in DOTS:
+            problems.append(f"{field}'s dot must be one of {', '.join(DOTS)}")
+        if not line["line"].strip():
+            problems.append(
+                f"{field}'s line is empty: say in a sentence how the person shows the value")
+        elif problem := _length_problem(f"{field}'s line", line["line"], "vs_value"):
+            problems.append(problem)
+        elif ids := POINT_ID_TEXT.findall(line["line"]):
+            problems.append(f"{field}'s line names {', '.join(ids)}: say what the points show in words, and cite "
+                            "them in evidence")
+        evidence = line["evidence"]
+        if unknown := [item for item in evidence if item not in period | selfs]:
+            problems.append(f"{field}'s evidence names {', '.join(unknown)}, not a point of going well or to "
+                            "improve nor of the self-reflection: cite them by their ids, such as G1, I2 or S-G1")
+        elif len(set(evidence)) != len(evidence):
+            problems.append(
+                f"{field}'s evidence names a point more than once: name each once")
+        elif not period & set(evidence) and (evidence or line["dot"] in ("green", "red")):
+            problems.append(f"{field} rests on no point of the period: cite what in going well or to improve shows "
+                            "it" + (", as the self-reflection only adds detail" if evidence else ""))
+    if not problems and [line["dot"] for line in lines] != sorted((line["dot"] for line in lines),
+                                                                  key=list(DOTS).index):
+        problems.append(
+            f"{what} must list the green values first, then the red, then the black")
     return problems
 
 
@@ -1113,7 +1186,7 @@ def _feedback_evidence(data, name):
     points."""
     return {point["id"]: {"kind": "point", "title": point["point"], "key": None, "link": None, "date": None,
                           "source": name}
-            for _, point in (feedback_points(data[name]) if data[name] else {}).values()}
+            for _, point in feedback_points(data[name]).values()}
 
 
 def _length_problem(what, text, part):
@@ -1134,8 +1207,9 @@ def period_points(observations):
 
 def feedback_points(feedback):
     """{id: (part, point)}: every point of `feedback`, the previous feedback
-    or the self-reflection as data.json holds it, by its id, part by part."""
-    return {point["id"]: (part, point) for part in SUMMARY_PARTS for point in feedback[part]}
+    or the self-reflection as data.json holds it, by its id, part by part;
+    none when it is null, as data.json holds one with no points."""
+    return {point["id"]: (part, point) for part in SUMMARY_PARTS for point in (feedback[part] if feedback else [])}
 
 
 def point_id(part, number, prefix=""):

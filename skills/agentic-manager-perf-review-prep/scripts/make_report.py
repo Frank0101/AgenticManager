@@ -1,32 +1,35 @@
-"""Writes a prep's report, <Person>_Review_Prep.md, from data.json, work_impact_content.json, observations_content.json and step_change_content.json: the observations, the context, going well and to improve, each table under its recap, then the person's work and its impact, in the period and earlier, then the step change from the previous feedback, its table under its summary, then the person's GitHub, Jira and Notion figures.
+"""Writes a prep's report, <Person>_Review_Prep.md, from data.json, observations_content.json, vs_values_content.json, work_impact_content.json and step_change_content.json: the observations, the context, going well and to improve, each table under its recap, then a line on each company value, its points under it, then the person's work and its impact, in the period and earlier, then the step change from the previous feedback, its table under its summary, then the person's GitHub, Jira and Notion figures.
 
 Every figure is one of data.json's facts, and every link one of its search
 addresses, so the report can't count differently from the model; the charts
 it shows are make_charts.py's.
 """
-from common import (CITED_FEEDBACKS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, CHARTS_DIR, EPICS_CHART, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, FOLDER_NAME, GITHUB_CELLS, HEADINGS, JIRA_CELLS, PAGES_HEADING, REPOS_CHART,
+from common import (DOTS, VS_VALUES_HEADING, VS_VALUES_SUBTITLE, CITED_FEEDBACKS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, CHARTS_DIR, EPICS_CHART, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, FOLDER_NAME, GITHUB_CELLS, HEADINGS, JIRA_CELLS, PAGES_HEADING, REPOS_CHART,
                     NOT_RAISED, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, work_evidence, chart_image, html_table, period_points, feedback_points, average_text, details_text, esc, link_href, reference_text, number, prep_dir, report_name, repo_code, repos_text, shown, size_text, types_text, week_text,
                     write_output_file)
 
 
-def write_report(prep, person, data, observations_content, step_change_content, work_impact_content):
+def write_report(prep, person, data, observations_content, vs_values_content, work_impact_content,
+                 step_change_content):
     """Write the prep `prep`'s report from `person`, its person.json, `data`,
-    its data.json, `observations_content`, its observations_content.json, `step_change_content`, its
-    step_change_content.json, and `work_impact_content`, its
-    work_impact_content.json; returns its path."""
+    its data.json, and the agents' files, in the order the report shows
+    them: `observations_content`, `vs_values_content`, `work_impact_content`
+    and `step_change_content`; returns its path."""
     path, _ = write_output_file(FOLDER_NAME, f"{prep}/{report_name(prep)}",
-                                render(person, data, prep_dir(prep), observations_content, step_change_content,
-                                       work_impact_content).encode("utf-8"))
+                                render(person, data, prep_dir(prep), observations_content, vs_values_content,
+                                       work_impact_content, step_change_content).encode("utf-8"))
     return path
 
 
 # The report.
 
-def render(person, data, folder, observations_content, step_change_content, work_impact_content):
+def render(person, data, folder, observations_content, vs_values_content, work_impact_content,
+           step_change_content):
     """The report's text: the person and the period, then the Observations,
     under OBSERVATIONS_SUBTITLE, the context, what is going well and what to
     improve, each recapped as
-    `observations_content`, observations_content.json, says, then their work
+    `observations_content`, observations_content.json, says, then VS Values,
+    `vs_values_content`, vs_values_content.json, then their work
     and its impact, `work_impact_content`, work_impact_content.json, in the
     period and earlier, then the step change, `step_change_content`,
     step_change_content.json, these first, as what the review is about, a note
@@ -41,6 +44,7 @@ def render(person, data, folder, observations_content, step_change_content, work
                       "## Observations", "", OBSERVATIONS_SUBTITLE, "",
                       *observations_section(data, folder,
                                             observations_content), "",
+                      *vs_values_section(vs_values_content, data, folder), "",
                       *work_impact_section(work_impact_content,
                                            data, folder), "",
                       *step_change_section(step_change_content, data["observations"],
@@ -63,9 +67,8 @@ def observations_section(data, folder, observations_content):
     first, each linked to its note or message relative to `folder`; the
     self-reflection's points the recap cites, in its order, after the
     undated points, as a feedback's has no day."""
-    heads = table_heads(
-        ((ai_marked("Point"), 70), ("Source", 10), ("References", 20)))
-    selfs = feedback_points(data["self"]) if data["self"] else {}
+    heads = point_heads()
+    selfs = feedback_points(data["self"])
     lines = []
     for part, heading in OBSERVATION_HEADINGS.items():
         points = data["observations"][part]
@@ -79,6 +82,26 @@ def observations_section(data, folder, observations_content):
                     *(point_cells(point, folder) for point in points[undated:])]
             lines += ["", observations_content[part]["recap"].strip(), "", *
                       folded(details_text(len(rows)), heads, rows)]
+    return lines
+
+
+def vs_values_section(vs_values_content, data, folder):
+    """VS Values' lines: its heading, marked as the agent's, its subtitle,
+    the script's, then each line of `vs_values_content`, in its order, its
+    dot, its value in bold and its sentence, then, folded under it with how
+    many points it cites, a table, in small type, of them, in the order it
+    cites them, as the observations' tables give them, a period point from
+    `data`, data.json, a note's linked relative to `folder`, and a point of
+    the self-reflection with – for its references."""
+    heads = point_heads()
+    points = period_points(data["observations"])
+    selfs = feedback_points(data["self"])
+    lines = [f"## {ai_marked(VS_VALUES_HEADING)}", "", VS_VALUES_SUBTITLE]
+    for line in vs_values_content["values"]:
+        rows = [point_cells(points[cite][1], folder) if cite in points
+                else feedback_cells(selfs[cite][1]["point"], "self") for cite in line["evidence"]]
+        lines += ["", f'{DOTS[line["dot"]]} **{esc(line["value"])}**: {line["line"].strip()}',
+                  *(["", *folded(details_text(len(rows)), heads, rows)] if rows else [])]
     return lines
 
 
@@ -128,6 +151,12 @@ def folded(summary, heads, rows):
     """A table's lines, in small type, of `heads` and `rows`, folded under
     `summary`, what its fold says."""
     return [f"<details><summary>{summary}</summary>", "", *html_table(heads, *rows, small=True), "", "</details>"]
+
+
+def point_heads():
+    """The headings of a table of points: the point, marked as the agent's,
+    its source and its references."""
+    return table_heads(((ai_marked("Point"), 70), ("Source", 10), ("References", 20)))
 
 
 def table_heads(columns):

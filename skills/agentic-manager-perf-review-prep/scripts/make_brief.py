@@ -1,18 +1,19 @@
-"""Writes a prep's three briefs from data.json: observations_brief.json, what the agent reads to write observations_content.json, its recap of the context, what is going well and what to improve, step_change_brief.json, what it reads to write step_change_content.json, the step change from the previous feedback, and work_impact_brief.json, what it reads to write work_impact_content.json, the person's work and its impact, in the period and earlier.
+"""Writes a prep's four briefs from data.json: observations_brief.json, what the agent reads to write observations_content.json, its recap of the context, what is going well and what to improve, vs_values_brief.json, what it reads to write vs_values_content.json, a line on each company value, step_change_brief.json, what it reads to write step_change_content.json, the step change from the previous feedback, and work_impact_brief.json, what it reads to write work_impact_content.json, the person's work and its impact, in the period and earlier.
 
 Like the report, each is a view of data.json, and holds only what its task
-needs. The recaps need the company values, which a recap may name, the
-work's main focus, a measure of volume, not impact, as the tables order
-points by day, not weight, and the self-reflection's ids, to cite what they
-use of it. The step change needs every point's id, and the work the
-self-reflection's and the previous feedback's too, to cite them by id.
+needs. The recaps need the values, which a recap may name, the work's main
+focus, a measure of volume, not impact, as the tables order points by day,
+and the self-reflection's ids, to cite what they use. VS Values needs the
+values' meanings, the points' ids and the self-reflection's with its
+values. The step change and the work cite points by id, the work the two
+feedbacks' too.
 """
 import argparse
 import json
 import os
 
-from common import (OBSERVATIONS_BRIEF, DATA, OBSERVATION_HEADINGS, OBSERVATION_SOURCES, PERSON, STEP_CHANGE_BRIEF,
-                    VALUED_PARTS, VALUES, WORK_IMPACT_BRIEF, company_setting, prep_dir, read_json,
+from common import (VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA, OBSERVATION_HEADINGS, OBSERVATION_SOURCES, PERSON, STEP_CHANGE_BRIEF,
+                    VALUED_PARTS, WORK_IMPACT_BRIEF, prep_dir, read_json,
                     write_prep_file)
 
 # Each item of the work in the work and its impact's brief is one line, its
@@ -24,28 +25,30 @@ ITEM_SEPARATOR = " · "
 
 
 def write_briefs(prep):
-    """Write the prep `prep`'s observations_brief.json, step_change_brief.json
-    and work_impact_brief.json from its person.json and data.json; returns
-    their paths, in that order."""
+    """Write the prep `prep`'s observations_brief.json, vs_values_brief.json,
+    step_change_brief.json and work_impact_brief.json from its person.json
+    and data.json; returns their paths, in that order."""
     folder = prep_dir(prep)
     person, data = (read_json(os.path.join(folder, name))
                     for name in (PERSON, DATA))
-    return [write_prep_file(prep, OBSERVATIONS_BRIEF, build_brief(person, data, company_setting(VALUES))),
+    return [write_prep_file(prep, OBSERVATIONS_BRIEF, build_brief(person, data)),
+            write_prep_file(prep, VS_VALUES_BRIEF,
+                            build_vs_values_brief(person, data)),
             write_prep_file(prep, STEP_CHANGE_BRIEF,
                             build_step_change_brief(person, data)),
             write_prep_file(prep, WORK_IMPACT_BRIEF,
                             build_work_impact_brief(person, data))]
 
 
-def build_brief(person, data, values):
-    """The brief of the observations' recaps, from `person`, person.json,
-    `data`, data.json, and `values`, the company's, each with its meaning:
-    the person, the values, focus, the main focus of their pull requests and
+def build_brief(person, data):
+    """The brief of the observations' recaps, from `person`, person.json, and
+    `data`, data.json: the person, the company's values, each with its
+    meaning, focus, the main focus of their pull requests and
     of their resolved issues, each entry with its share, each table's
     points by period_entries(), without their ids, which no recap cites, and
     self, the self-reflection's points by feedback_entries(), with theirs,
     which a recap cites."""
-    return {"person": person["person"], "values": values,
+    return {"person": person["person"], "values": data["values"],
             "focus": {"github": [{"repo": entry["repo"], "prs": entry["prs"], "share": entry["share"]}
                                  for entry in data["github"]["focus"]],
                       "jira": [{"key": entry["key"], "title": entry["title"], "issues": entry["issues"],
@@ -53,6 +56,17 @@ def build_brief(person, data, values):
             **{part: [{key: value for key, value in entry.items() if key != "id"} for entry in entries]
                for part, entries in period_entries(data["observations"]).items()},
             "self": feedback_entries(data["self"])}
+
+
+def build_vs_values_brief(person, data):
+    """The brief of VS Values, from `person`, person.json, and `data`,
+    data.json: the person, the company's values, each with its meaning, the
+    points of going well and to improve by period_entries(),
+    with their ids, which a line cites, and self, the self-reflection's
+    points of the two, each {id, point, values}, or null when it has none."""
+    entries = period_entries(data["observations"])
+    return {"person": person["person"], "values": data["values"], **{part: entries[part] for part in VALUED_PARTS},
+            "self": None if data["self"] is None else {part: data["self"][part] for part in VALUED_PARTS}}
 
 
 def build_step_change_brief(person, data):
@@ -134,11 +148,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Write the prep's briefs from data.json: observations_brief.json, the points of each table of "
         "observations, context, going well and to improve, with the self-reflection's points, which the agent recaps in observations_content.json, "
-        "step_change_brief.json, those points with their ids and the previous feedback, which it compares in "
+        "vs_values_brief.json, the company values with the points of going well and to improve and the "
+        "self-reflection's, which it weighs in vs_values_content.json, step_change_brief.json, those points with their ids and the previous feedback, which it compares in "
         "step_change_content.json, and work_impact_brief.json, the person's work by epic, repository and page, "
         "with those points, the previous feedback's and the self-reflection's, from which it writes "
         "work_impact_content.json, the work in the period and earlier.",
-        epilog="Prints one line of JSON: briefs, the three briefs' paths.")
+        epilog="Prints one line of JSON: briefs, the four briefs' paths.")
     parser.add_argument("--prep", required=True,
                         help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
     args = parser.parse_args(argv)

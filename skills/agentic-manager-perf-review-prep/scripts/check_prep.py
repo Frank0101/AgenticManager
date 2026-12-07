@@ -9,8 +9,8 @@ import os
 
 from build_data import data_problems
 from check_report import report_problems
-from common import (CHART_FILES, CHARTS_DIR, DATA, FEEDBACK_FILES, OBSERVATIONS_CONTENT, PERSON,
-                    RAW_DIR, SOURCES, STEP_CHANGE_CONTENT, SUMMARY_FILES, VALUES, WORK_IMPACT_CONTENT, agent_files,
+from common import (company_setting, CHART_FILES, CHARTS_DIR, DATA, FEEDBACK_FILES, PERSON,
+                    RAW_DIR, SOURCES, SUMMARY_FILES, VALUES, agent_files,
                     company_names, expected_files, feedback_problems, folder_problem, person_problems, prep_dir,
                     read_json, read_raw_work, report_name, sources_problems, summary_problems)
 import read_notes
@@ -59,7 +59,7 @@ def check_prep(prep, today=None):
              and not any(error.startswith(f"{file}:") for error in errors for file in SUMMARY_FILES.values()))
     if built and DATA in read:
         errors += [f"{DATA}: {problem}" for problem in data_problems(
-            read[DATA], read_raw_work(prep), person, summaries)]
+            read[DATA], read_raw_work(prep), person, summaries, company_setting(VALUES))]
     # What step 6's agents write is checked against the model it is written
     # from.
     data_passes = built and DATA in read and not any(
@@ -73,7 +73,5 @@ def check_prep(prep, today=None):
             error.startswith(contents) for error in errors):
         with open(os.path.join(folder, report), encoding="utf-8") as f:
             errors += [f"{report}: {problem}" for problem in report_problems(
-                f.read(
-                ), read[DATA], summaries, folder, read[OBSERVATIONS_CONTENT],
-                read[STEP_CHANGE_CONTENT], read[WORK_IMPACT_CONTENT])]
+                f.read(), read[DATA], summaries, folder, *(read[name] for name in contents))]
     return {"ok": not errors, "errors": errors}

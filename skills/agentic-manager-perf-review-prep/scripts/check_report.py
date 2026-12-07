@@ -9,14 +9,14 @@ from datetime import date, timedelta
 import html
 import re
 
-from common import (CITED_FEEDBACKS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, NOTION_KEY, BINS_PER_DECADE, CHART_IMAGE, CHARTS_DIR, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, GITHUB_CELLS, JIRA_CELLS, MAX_GROUPS,
+from common import (DOTS, VS_VALUES_HEADING, VS_VALUES_SUBTITLE, CITED_FEEDBACKS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, NOTION_KEY, BINS_PER_DECADE, CHART_IMAGE, CHARTS_DIR, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, GITHUB_CELLS, JIRA_CELLS, MAX_GROUPS,
                     PAGES_HEADING, PREVIOUS_ID, SELF_ID, NOT_RAISED, STEP_CHANGE_CONTENT, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, SUMMARY_PARTS, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, average_text, details_text, link_href, period_points, point_id, reference_text, project_of, repo_code, repos_text, size_text, types_text,
                     week_text)
 
 # The report's sections, in order, each where its heading starts it, the
 # heading marked as the agent's when the agent wrote its text, as the step
 # change's is when its baseline has points.
-SECTION_HEADINGS = ("Observations", WORK_IMPACT_HEADING, STEP_CHANGE_HEADING,
+SECTION_HEADINGS = ("Observations", VS_VALUES_HEADING, WORK_IMPACT_HEADING, STEP_CHANGE_HEADING,
                     "GitHub", "Jira", "Notion")
 SECTION = re.compile(
     rf"\n## ({'|'.join(map(re.escape, SECTION_HEADINGS))})({re.escape(ai_marked(''))})?\n")
@@ -31,6 +31,8 @@ FOLD = re.compile(
     r"(.*?)<details><summary>([^<]*)</summary>(.*?)</details>", re.S)
 INITIATIVE = re.compile(
     r"^#### ([^\n]*)\n\n(.*?)<details><summary>([^<]*)</summary>(.*?)</details>", re.M | re.S)
+# A line of VS Values: its dot, its value in bold and its sentence.
+VS_VALUE_LINE = re.compile(r"^(\S+) \*\*([^\n]*?)\*\*: ([^\n]*)$", re.M)
 # The Notion section's count of the pages created, and each page's row: its
 # week's cell, then its link and title, and its area.
 PAGES_COUNT = re.compile(rf"^### {re.escape(PAGES_HEADING)} \((\d+)\)", re.M)
@@ -67,8 +69,8 @@ FIGURE = re.compile(
 CHART = re.compile(rf"<td>{CHART_IMAGE.pattern}</td>")
 
 
-def report_problems(report, data, summaries, folder, observations_content, step_change_content,
-                    work_impact_content):
+def report_problems(report, data, summaries, folder, observations_content, vs_values_content,
+                    work_impact_content, step_change_content):
     """Why `report`, the report's text, doesn't show `data`, data.json, and
     `summaries`, the current manager feedback, the other feedback, the previous
     feedback, the self-reflection, the notes' summary and Slack's, by
@@ -78,17 +80,19 @@ def report_problems(report, data, summaries, folder, observations_content, step_
     breakdown and each link to its search, each main focus, the series the
     charts draw, the Notion pages created and the observations' points, a note's
     link relative to `folder`, the report's, each table under its recap in
-    `observations_content`, observations_content.json, the step change, `step_change_content`,
+    `observations_content`, observations_content.json, the line on each
+    company value, `vs_values_content`, vs_values_content.json, with the
+    points it cites, the step change, `step_change_content`,
     step_change_content.json, and the work and its impact, `work_impact_content`,
     work_impact_content.json, in the period and earlier."""
     sections = SECTION.split(report)
     if tuple(sections[1::3]) != SECTION_HEADINGS:
-        return ["the report must have its Observations section, then its Work and impact one, its Step change one, "
-                "its GitHub one, its Jira one and its Notion one: run finish_report.py again"]
-    observations_text, work_text, step_text, github_text, jira_text, notion_text = sections[
+        return ["the report must have its Observations section, then its VS Values one, its Work and impact one, its "
+                "Step change one, its GitHub one, its Jira one and its Notion one: run finish_report.py again"]
+    observations_text, values_text, work_text, step_text, github_text, jira_text, notion_text = sections[
         3::3]
-    work_marked, step_marked = (
-        sections[2::3][index] is not None for index in (1, 2))
+    values_marked, work_marked, step_marked = (
+        sections[2::3][index] is not None for index in (1, 2, 3))
     span = (data["weeks"][0][0], data["weeks"][-1][1])
     problems = _work_impact_problems(work_text, work_marked, data, work_impact_content, folder) + \
         _jira_problems(jira_text, data["jira"], data["weeks"]) + \
@@ -101,10 +105,40 @@ def report_problems(report, data, summaries, folder, observations_content, step_
         observations_text, summaries, folder, observations_content)
     if observed:
         return problems + observed
+    problems += _vs_values_problems(values_text, values_marked,
+                                    cited, vs_values_content)
     # The previous feedback worked out again from its summary, None with no points.
     return problems + _step_change_section_problems(
         (step_text, step_marked), _baseline_labels(summaries["previous"]),
         cited, step_change_content)
+
+
+# VS Values.
+
+def _vs_values_problems(text, marked, cited, vs_values_content):
+    """Why `text`, the report's VS Values, its heading marked as the agent's
+    or not, doesn't show `vs_values_content`, vs_values_content.json, empty
+    when it does: its heading marked, its subtitle, then each line in its
+    order, its dot, value and sentence, folded under it, when it cites any,
+    the points it cites, in its order, each as `cited`, by its id, gives
+    it."""
+    if not marked or _subtitle(text) != VS_VALUES_SUBTITLE:
+        return [f"the report's VS Values must have its heading marked as the agent's, then its subtitle, "
+                f"{VS_VALUES_SUBTITLE}: run finish_report.py again"]
+    expected = [(DOTS[line["dot"]], line["value"], line["line"].strip(),
+                 [(details_text(len(line["evidence"])), [cited[cite]
+                   for cite in line["evidence"]])]
+                 if line["evidence"] else []) for line in vs_values_content["values"]]
+    found = list(VS_VALUE_LINE.finditer(text))
+    shown = [(match[1], html.unescape(match[2]), match[3],
+              [(fold, [(html.unescape(point), source, *_reference(reference))
+                       for point, source, reference in PLAIN_ROW.findall(table)])
+               for _, fold, table in FOLD.findall(text[match.end():found[index + 1].start() if index + 1 < len(found)
+                                                       else len(text)])])
+             for index, match in enumerate(found)]
+    if shown != expected:
+        return ["the report's VS Values lines don't show vs_values_content.json's: run finish_report.py again"]
+    return []
 
 
 # Work and impact.
@@ -431,8 +465,9 @@ def _observations_problems(text, summaries, folder, observations_content):
     link relative to `folder`, the report's, each table folded under its
     recap in `observations_content`, with the self-reflection's points it
     cites, in its order, after the undated points, empty when it does; and
-    each period point by its id, (text, source, links, period), as a step
-    change row cites it."""
+    each point of the period and of the self-reflection by its id, (text,
+    source, links, period), as a step change row or a value's line cites
+    it."""
     def rows(part, cites):
         found = [(None, text_of(point), source, [], "–")
                  for source in ("manager", "other") for point in summaries[source][part]]
@@ -456,7 +491,8 @@ def _observations_problems(text, summaries, folder, observations_content):
              for part in SUMMARY_PARTS for number, point in enumerate(summaries["self"][part], 1)}
     sources = OBSERVATION_SOURCES | CITED_FEEDBACKS
     parts = dict(OBSERVATION_PART.findall(text))
-    cited = {}
+    cited = {key: (point, CITED_FEEDBACKS["self"], [], "–")
+             for key, point in selfs.items()}
     for part, heading in OBSERVATION_HEADINGS.items():
         cited |= {point_id(part, number): row for number,
                   row in enumerate(rows(part, []), 1)}

@@ -1,9 +1,9 @@
-"""Prepares everything a prep's report needs before its summaries are written: builds data.json, then the three briefs, then the tasks, the one that writes the work and its impact, in the period and earlier, the one that writes the observations' recaps and the one that writes the step change.
+"""Prepares everything a prep's report needs before its summaries are written: builds data.json, then the four briefs, then the tasks, the one that writes the work and its impact, in the period and earlier, the one that writes the observations' recaps, the one that weighs the company values and the one that writes the step change.
 
 Everything the report is built from was gathered in the steps before, so
 what is left is the model, the briefs and the tasks. Each stays a module of
 its own, build_data.py's and make_brief.py's, testable and rerunnable alone;
-this only saves the agent running them in order. The three tasks are
+this only saves the agent running them in order. The tasks are
 independent subagents', as their rules and examples are long: each protocol
 holds its own, and each agent reads only its brief, while the work and its
 impact's agent, where it needs to, opens the links in it.
@@ -13,7 +13,7 @@ import json
 
 from build_data import build_data
 from common import (FOLDER_NAME, MAX_EARLIER_BULLETS, PROTOCOL,
-                    OBSERVATIONS_SHAPE, OBSERVATIONS_TASK, WORDS, STEP_CHANGE_SHAPE, STEP_CHANGE_TASK, WORK_IMPACT_SHAPE,
+                    OBSERVATIONS_SHAPE, OBSERVATIONS_TASK, VS_VALUES_SHAPE, VS_VALUES_TASK, WORDS, STEP_CHANGE_SHAPE, STEP_CHANGE_TASK, WORK_IMPACT_SHAPE,
                     WORK_IMPACT_TASK, fill_protocol, link_commands, script_command, read_json, submit_section, work_folder,
                     write_task_file)
 from make_brief import write_briefs
@@ -23,20 +23,21 @@ from set_step_change import set_step_change
 
 def prepare(prep):
     """Build the prep `prep`'s data.json, then its briefs, then write the
-    work and its impact's task, the observations' and the step change's, or,
-    with no previous feedback, record the step change as null; returns
-    {briefs, tasks}: the briefs' paths and the lines that hand the tasks out,
-    'Task work-impact: <path>', 'Task observations: <path>' and 'Task
-    step-change: <path>'."""
+    work and its impact's task, the observations', VS Values' and the step
+    change's, or, with no previous feedback, record the step change as null;
+    returns {briefs, tasks}: the briefs' paths and the lines that hand the
+    tasks out, 'Task work-impact: <path>', 'Task observations: <path>', 'Task
+    vs-values: <path>' and 'Task step-change: <path>'."""
     data = read_json(build_data(prep))
     briefs = write_briefs(prep)
-    observations_brief, step_change_brief, work_impact_brief = briefs
+    observations_brief, vs_values_brief, step_change_brief, work_impact_brief = briefs
     previous = bool(data["previous"])
     # Null needs no judgement: no agent is started to write it.
     if not previous:
         set_step_change(prep, None)
     texts = [(WORK_IMPACT_TASK, work_impact_task(prep, work_impact_brief)),
              (OBSERVATIONS_TASK, observations_task(prep, observations_brief)),
+             (VS_VALUES_TASK, vs_values_task(prep, vs_values_brief)),
              *([(STEP_CHANGE_TASK, step_change_task(prep, step_change_brief))] if previous else [])]
     tasks = [write_task_file(work_folder(FOLDER_NAME, prep, name), name, text)
              for name, text in texts]
@@ -64,6 +65,14 @@ def observations_task(prep, brief):
     return task_text(prep, OBSERVATIONS_TASK, words, brief, "set_observations.py", OBSERVATIONS_SHAPE)
 
 
+def vs_values_task(prep, brief):
+    """The text of the task that writes the prep `prep`'s line on each
+    company value from the brief at `brief`: its protocol, the person, the
+    brief and how to submit."""
+    return task_text(prep, VS_VALUES_TASK, {"vs_value_words": WORDS["vs_value"]},
+                     brief, "set_vs_values.py", VS_VALUES_SHAPE)
+
+
 def step_change_task(prep, brief):
     """The text of the task that writes the prep `prep`'s step change from
     the brief at `brief`: its protocol, the person, the brief and how to
@@ -84,11 +93,13 @@ def task_text(prep, name, words, brief, script, answer):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Build the prep's data.json from what was gathered, then its briefs, observations_brief.json, "
-        "step_change_brief.json and work_impact_brief.json, then the tasks: the one that writes the person's work "
-        "and its impact, in the period and earlier, the one that writes the recap of each table of observations "
-        "and the one that writes the step change from the previous feedback.",
-        epilog="Prints one line of JSON: briefs, the three briefs' paths, and tasks, the lines that hand the "
-        "tasks out, 'Task work-impact: <path>', 'Task observations: <path>' and 'Task step-change: <path>'. With no "
+        "vs_values_brief.json, step_change_brief.json and work_impact_brief.json, then the tasks: the one that writes "
+        "the person's work and its impact, in the period and earlier, the one that writes the recap of each table of "
+        "observations, the one that writes a line on each company value and the one that writes the step change "
+        "from the previous feedback.",
+        epilog="Prints one line of JSON: briefs, the four briefs' paths, and tasks, the lines that hand the "
+        "tasks out, 'Task work-impact: <path>', 'Task observations: <path>', 'Task vs-values: <path>' and 'Task "
+        "step-change: <path>'. With no "
         "previous feedback, the step change is recorded as null and has no task.")
     parser.add_argument("--prep", required=True,
                         help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")

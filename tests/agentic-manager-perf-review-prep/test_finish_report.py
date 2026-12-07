@@ -30,8 +30,8 @@ class FinishReportTest(unittest.TestCase):
         # for missing, expected problems, or a text in them): nothing written
         # while one is missing or breaks a rule, each problem naming its file
         # and field.
-        files = ("work_impact_content",
-                 "observations_content", "step_change_content")
+        files = ("work_impact_content", "observations_content",
+                 "vs_values_content", "step_change_content")
         cases = [("all missing", dict.fromkeys(files),
                   [f"{name} is missing: write it, as the {task} task says"
                    for name, task, _ in common.agent_files()]),

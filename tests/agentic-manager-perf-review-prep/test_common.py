@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
                 os.path.basename(TEST_DIR), "scripts"))
 import common  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import (STEP_CHANGE_CONTENT, OBSERVATIONS, PREVIOUS, NOTES, VALUE_NAMES, MANAGER_FEEDBACK, PERSON, PREP, SLACK, NOTION_SEARCHES, PLAN_RESULT, WORK_ITEMS, WORK_RAW,  # noqa: E402
+from prep_fixture import (DATA, VS_VALUES_CONTENT, STEP_CHANGE_CONTENT, OBSERVATIONS, PREVIOUS, NOTES, VALUE_NAMES, MANAGER_FEEDBACK, PERSON, PREP, SLACK, NOTION_SEARCHES, PLAN_RESULT, WORK_ITEMS, WORK_RAW,  # noqa: E402
                            temp_output, write_prep)  # noqa: E402
 
 TODAY = date(2026, 11, 10)
@@ -431,6 +431,55 @@ class CommonTest(unittest.TestCase):
                                 for part, size in zip(("going_well", "to_improve", "context"), sizes)}
                 problems = " ".join(common.observations_content_problems(
                     content, {"observations": observations, "self": self_feedback}))
+                if expected is None:
+                    self.assertEqual(problems, "")
+                else:
+                    self.assertIn(expected, problems)
+
+    def test_vs_values_content_problems(self):
+        # name: (a change to the fixture's lines, expected in the problems,
+        # or None for none): each company value once, its dot green, red or
+        # black, the green first, then the red, then the black, its line
+        # within its words, naming no id, citing the points of going well
+        # and to improve and the self-reflection's, each once, a green or red
+        # line at least one of the period's, the self-reflection only beside
+        # one.
+        ownership, teamwork = VS_VALUES_CONTENT["values"]
+        cases = [("as written", [ownership, teamwork], None),
+                 ("a black line citing nothing", [
+                  ownership, {**teamwork, "evidence": []}], None),
+                 ("a red line", [{**ownership, "dot": "red"}, teamwork], None),
+                 ("a value missing", [ownership],
+                  "a line for each company value"),
+                 ("a value twice", [ownership, ownership],
+                  "a line for each company value"),
+                 ("an unknown dot", [
+                  {**ownership, "dot": "yellow"}, teamwork], "dot must be one of"),
+                 ("black before green", [{**teamwork, "dot": "black"}, ownership],
+                  "the green values first, then the red, then the black"),
+                 ("black before red", [teamwork, {**ownership, "dot": "red"}],
+                  "the green values first, then the red, then the black"),
+                 ("a line too long", [{**ownership, "line": "word " * (common.MAX_WORDS["vs_value"] + 1)}, teamwork],
+                  f"more than {common.WORDS['vs_value']}: cut it"),
+                 ("an empty line", [
+                  {**ownership, "line": " "}, teamwork], "line is empty"),
+                 ("an id in a line", [
+                  {**ownership, "line": "Owns it, as G2 says."}, teamwork], "names G2"),
+                 ("a context point", [
+                  {**ownership, "evidence": ["C1"]}, teamwork], "names C1"),
+                 ("an unknown point", [
+                  {**ownership, "evidence": ["G9"]}, teamwork], "names G9"),
+                 ("a point twice", [
+                  {**ownership, "evidence": ["G2", "G2"]}, teamwork], "more than once"),
+                 ("a green line citing nothing", [{**ownership, "evidence": []}, teamwork],
+                  "Ownership rests on no point of the period"),
+                 ("the self-reflection alone", [ownership, {**teamwork, "evidence": ["S-G1"]}],
+                  "as the self-reflection only adds detail"),
+                 ("not a dict", [ownership, "Teamwork"], "vs_values_content.json must be")]
+        for name, lines, expected in cases:
+            with self.subTest(name):
+                problems = " ".join(
+                    common.vs_values_content_problems({"values": lines}, DATA))
                 if expected is None:
                     self.assertEqual(problems, "")
                 else:

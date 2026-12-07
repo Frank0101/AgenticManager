@@ -25,7 +25,7 @@ Every to-improve point of the previous feedback has at least one row, `improved`
 
 ## How to write the summary
 
-Say what changed most first, a step change on a point the previous feedback raised before the rest, then what still needs work, in about {{step_change_words}} words, fewer when little changed. The summary weighs the rows, never lists them. The summary names no id, as the reader never sees them: say in words what the points show.
+Say what changed most first, a step change on a point the previous feedback raised before the rest, then what still needs work, in about {{step_change_words}} words, fewer when little changed. The summary weighs the rows, never lists them, and a point improved only as no longer raised gets at most a clause. The summary names no id, as the reader never sees them: say in words what the points show.
 
 {{style}}
 

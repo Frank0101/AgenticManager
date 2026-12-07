@@ -57,6 +57,7 @@ PREPARE_SCRIPT = os.path.join(SCRIPTS, "prepare_report.py")
 OBSERVATIONS_SCRIPT = os.path.join(SCRIPTS, "set_observations.py")
 STEP_CHANGE_SCRIPT = os.path.join(SCRIPTS, "set_step_change.py")
 WORK_IMPACT_SCRIPT = os.path.join(SCRIPTS, "set_work_impact.py")
+VALUES_SCRIPT = os.path.join(SCRIPTS, "set_vs_values.py")
 SLACK_SCRIPT = os.path.join(SCRIPTS, "read_slack.py")
 TOKEN = "s3cret-token"
 JANE = {"accountId": "5b10ac8d82e05b22cc7d4ef5", "accountType": "atlassian", "displayName": "Jane Doe",
@@ -286,9 +287,9 @@ class ScriptsTest(unittest.TestCase):
         for path in prepared["briefs"]:
             with open(path, encoding="utf-8") as f:
                 briefs.append(json.load(f))
-        brief, step_change_brief, work_brief = briefs
+        brief, values_brief, step_change_brief, work_brief = briefs
         self.assertEqual([line.split(":", 1)[0] for line in prepared["tasks"]],
-                         ["Task work-impact", "Task observations", "Task step-change"])
+                         ["Task work-impact", "Task observations", "Task vs-values", "Task step-change"])
         self.assertEqual(work["jira"]["resolved"], [
             {"key": "PROJ-12", "title": "Migrate invoices", "type": "Story",
              "epic": {"key": "PROJ-1", "title": "Billing migration", "url": f"{self.base_url}/browse/PROJ-1"},
@@ -307,6 +308,7 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("observations_content.json is missing", out)
         self.assertIn("step_change_content.json is missing", out)
         self.assertIn("work_impact_content.json is missing", out)
+        self.assertIn("vs_values_content.json is missing", out)
         # The work and its impact cites what the brief holds, by its key or
         # id, the previous feedback's and the self-reflection's only beside the
         # period's, and its earlier work the previous feedback's points.
@@ -341,6 +343,16 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("going_well is empty", err)
         self.run_ok(OBSERVATIONS_SCRIPT, "--prep",
                     prep, stdin=json.dumps(content))
+        # A line for each company value: a green one rests on a point of the
+        # period, a black one may rest on none.
+        lines = [{"value": value["value"], "dot": "black", "line": "Too little yet to judge.",
+                  "evidence": []} for value in values_brief["values"]]
+        code, _, err = self.run_script(VALUES_SCRIPT, "--prep", prep, stdin=json.dumps(
+            {"values": [{**lines[0], "dot": "green"}, *lines[1:]]}))
+        self.assertEqual(code, 1)
+        self.assertIn("rests on no point of the period", err)
+        self.run_ok(VALUES_SCRIPT, "--prep", prep,
+                    stdin=json.dumps({"values": lines}))
         # The step change compares with the previous feedback: it raised
         # nothing to improve, so it needs no row.
         self.assertEqual(
