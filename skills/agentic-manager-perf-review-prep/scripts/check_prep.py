@@ -9,7 +9,7 @@ import os
 
 from build_data import data_problems
 from check_report import report_problems
-from common import (company_setting, CHART_FILES, CHARTS_DIR, DATA, FEEDBACK_FILES, PERSON,
+from common import (REVIEW_BRIEF, REVIEW_CONTENT, review_content_problems, company_setting, CHART_FILES, CHARTS_DIR, DATA, FEEDBACK_FILES, PERSON,
                     RAW_DIR, SOURCES, SUMMARY_FILES, VALUES, agent_files,
                     company_names, expected_files, feedback_problems, folder_problem, person_problems, prep_dir,
                     read_json, read_raw_work, report_name, sources_problems, summary_problems)
@@ -20,7 +20,10 @@ import read_slack
 def check_prep(prep, today=None):
     """{"ok", "errors"} of the prep folder `prep`."""
     folder = prep_dir(prep)
-    wanted, report = expected_files(prep), report_name(prep)
+    # The review's files are there once the review has started.
+    reviewed = any(os.path.exists(os.path.join(folder, name))
+                   for name in (REVIEW_BRIEF, REVIEW_CONTENT))
+    wanted, report = expected_files(prep, reviewed), report_name(prep)
     errors = [problem] if (problem := folder_problem(folder, wanted)) else []
     files = {name for name in wanted if os.path.exists(
         os.path.join(folder, name))}
@@ -68,6 +71,10 @@ def check_prep(prep, today=None):
         if data_passes and name in read:
             errors += [f"{name}: {problem}" for problem in check(
                 read[name], read[DATA])]
+    # As is what the review found.
+    if data_passes and REVIEW_CONTENT in read:
+        errors += [f"{REVIEW_CONTENT}: {problem}" for problem in review_content_problems(
+            read[REVIEW_CONTENT], read[DATA])]
     contents = tuple(name for name, _, _ in agent_files())
     if data_passes and {report, CHARTS_DIR, *contents} <= files and not any(
             error.startswith(contents) for error in errors):

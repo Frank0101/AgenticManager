@@ -1,4 +1,4 @@
-"""Writes a prep's four briefs from data.json: observations_brief.json, what the agent reads to write observations_content.json, its recap of the context, what is going well and what to improve, step_change_brief.json, what it reads to write step_change_content.json, the step change from the previous feedback, vs_values_brief.json, what it reads to write vs_values_content.json, a line on each company value, and work_impact_brief.json, what it reads to write work_impact_content.json, the person's work and its impact, in the period and earlier.
+"""Writes a prep's four briefs from data.json, and builds the review's: observations_brief.json, what the agent reads to write observations_content.json, its recap of the context, what is going well and what to improve, step_change_brief.json, what it reads to write step_change_content.json, the step change from the previous feedback, vs_values_brief.json, what it reads to write vs_values_content.json, a line on each company value, and work_impact_brief.json, what it reads to write work_impact_content.json, the person's work and its impact, in the period and earlier, and review_brief.json, what the reviewer reads, every agent's answer and what it cites.
 
 Like the report, each is a view of data.json, and holds only what its task
 needs. The recaps need the values, which a recap may name, the work's main
@@ -12,7 +12,7 @@ import argparse
 import json
 import os
 
-from common import (VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA, OBSERVATION_HEADINGS, OBSERVATION_SOURCES, PERSON, STEP_CHANGE_BRIEF,
+from common import (WORK_IMPACT_TASK, work_evidence, VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA, OBSERVATION_HEADINGS, OBSERVATION_SOURCES, PERSON, STEP_CHANGE_BRIEF,
                     VALUED_PARTS, WORK_IMPACT_BRIEF, prep_dir, read_json,
                     write_prep_file)
 
@@ -110,6 +110,23 @@ def build_work_impact_brief(person, data):
                                   lambda pr: (f'#{pr["number"]}', pr["title"], pr["date"]))],
             "notion": pages, **period_entries(data["observations"]),
             "previous": feedback_entries(data["previous"]), "self": feedback_entries(data["self"])}
+
+
+def build_review_brief(person, data, contents):
+    """The brief of the review, from `person`, person.json, `data`, data.json,
+    and `contents`, what each step 6 agent wrote, by its task, in the order
+    the report shows them: the person; sections, each agent's answer, null
+    for a step change with nothing to compare; the period's points by
+    period_entries(), with their ids; previous and self, the two feedbacks'
+    points by feedback_entries(); and items, each work item an initiative
+    cites, by its key or link, {kind, title, link}, so every id an answer
+    names is in the brief."""
+    index = work_evidence(data)
+    cited = dict.fromkeys(item for initiative in contents[WORK_IMPACT_TASK]["initiatives"]
+                          for item in initiative["evidence"] if index[item]["kind"] != "point")
+    return {"person": person["person"], "sections": contents, **period_entries(data["observations"]),
+            "previous": feedback_entries(data["previous"]), "self": feedback_entries(data["self"]),
+            "items": {key: {name: index[key][name] for name in ("kind", "title", "link")} for key in cited}}
 
 
 def feedback_entries(feedback):

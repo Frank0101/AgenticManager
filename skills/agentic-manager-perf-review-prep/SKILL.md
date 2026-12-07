@@ -2,7 +2,7 @@
 name: agentic-manager-perf-review-prep
 disable-model-invocation: true
 description: Helps a manager prepare a performance review of one person over a review period, from the evidence of their work in Jira, GitHub, the documentation, the team's messages and the manager's own notes.
-allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/../agentic-manager-utils-lib/agentic_manager/check_config.py --needs jira-api github-cli notion-mcp slack-mcp logseq-fs company.values --sensitive) Bash(python3 ${CLAUDE_SKILL_DIR}/../agentic-manager-utils-lib/agentic_manager/extract_saved.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/../agentic-manager-utils-lib/agentic_manager/period.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/find_jira_account.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/init_prep.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/find_person.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_identities.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/rules.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_summary.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/read_notes.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/jira_ticket.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/fetch_work.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/read_notion.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_notion.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/read_slack.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/prepare_report.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_observations.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_step_change.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_vs_values.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_work_impact.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/finish_report.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/backup_prep.py *)
+allowed-tools: Bash(python3 ${CLAUDE_SKILL_DIR}/../agentic-manager-utils-lib/agentic_manager/check_config.py --needs jira-api github-cli notion-mcp slack-mcp logseq-fs company.values --sensitive) Bash(python3 ${CLAUDE_SKILL_DIR}/../agentic-manager-utils-lib/agentic_manager/extract_saved.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/../agentic-manager-utils-lib/agentic_manager/period.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/find_jira_account.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/init_prep.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/find_person.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_identities.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/rules.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_summary.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/read_notes.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/jira_ticket.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/fetch_work.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/read_notion.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_notion.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/read_slack.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/prepare_report.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_observations.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_step_change.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_vs_values.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_work_impact.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/review_prep.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/set_review.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/finish_report.py *) Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/backup_prep.py *)
 ---
 
 # Performance Review Prep
@@ -33,10 +33,12 @@ perf-review-preps/
     ├── vs_values_content.json        set_vs_values.py writes
     ├── work_impact_brief.json        prepare_report.py writes
     ├── work_impact_content.json      set_work_impact.py writes
+    ├── review_brief.json             review_prep.py writes
+    ├── review_content.json           set_review.py writes (what the review found)
     └── Jane-Doe_Review_Prep.md       finish_report.py writes
 ```
 
-To change a prep that is already done, as the manager asks, go straight to [step 9](#9-change-a-finished-prep), without the prerequisite.
+To change a prep that is already done, as the manager asks, go straight to [step 10](#10-change-a-finished-prep), without the prerequisite.
 
 ## Prerequisite
 
@@ -123,20 +125,27 @@ Once steps 4 and 5 are done, run `python3 ${CLAUDE_SKILL_DIR}/scripts/prepare_re
 
 Run `python3 ${CLAUDE_SKILL_DIR}/scripts/finish_report.py --prep <prep>`: it writes the report and checks the whole prep. If its `problems` aren't empty, fix what each names by running again the step that writes that file, such as a task of step 6, then run it again; if you can't, stop and tell the manager what they say.
 
-## 8. Tell the manager
+## 8. Review
+
+An agent that wrote none of the report reviews what step 6's agents wrote against the evidence they cite, and the sections it finds problems in are written again. Say nothing to the manager while it runs.
+
+1. Run `python3 ${CLAUDE_SKILL_DIR}/scripts/review_prep.py start --prep <prep>` and give its `task` to a fresh subagent the same way as in step 4; it judges, so it uses your model.
+2. Once it replies, run `python3 ${CLAUDE_SKILL_DIR}/scripts/review_prep.py fix --prep <prep>`. If its `tasks` are empty, go on to step 9. Otherwise give each to a fresh subagent, all at once, as in step 6, then run step 7 again, and go on to step 9 without reviewing again.
+
+## 9. Tell the manager
 
 Say the prep is ready, with a Markdown link to its report. Don't recap the report; add only a doubt about your own judgment that it doesn't show, such as a summary you weren't sure how to weigh. If step 1's `temporary` is `true`, add that the folder is temporary and setting `output.root` in the config keeps preps.
 
-## 9. Change a finished prep
+## 10. Change a finished prep
 
 Once a prep is done, the manager may ask you to change it. Work only from what they already know: the prep's files, their notes, the links already in those files and what they tell you. Never search Slack or Notion again.
 
 Before each change the manager asks for, run `python3 ${CLAUDE_SKILL_DIR}/scripts/backup_prep.py save --prep <prep>` once: it keeps the prep as it is before the change. If the manager asks to undo it, run `python3 ${CLAUDE_SKILL_DIR}/scripts/backup_prep.py restore --prep <prep>`, with no save before it.
 
-Make each change where the report's text comes from, in a feedback of step 3 or in the notes, never in what the skill writes from them: the notes' summary, what step 6 writes and the report; then run again only the steps that follow and tell the manager as in step 8:
+Make each change where the report's text comes from, in a feedback of step 3 or in the notes, never in what the skill writes from them: the notes' summary, what step 6 writes and the report; then run again only the steps that follow and tell the manager as in step 9:
 
-- **The manager has updated their notes.** Read them again up to today with `python3 ${CLAUDE_SKILL_DIR}/scripts/read_notes.py start --prep <prep> --until-today`, hand out its task as in step 4, then run steps 6 and 7.
-- **The manager brings or changes a feedback of step 3**, such as the person's self-reflection or late feedback from someone else that they didn't have then, or adding to one, cutting it or replacing part or all of it. Something they tell you in chat, such as a note of their own, goes into the current manager feedback, feedback from someone else into the other feedback, and the person's own reflection into the self-reflection. Update its summary as [Summaries](#summaries) says, record it whole again with `python3 ${CLAUDE_SKILL_DIR}/scripts/set_summary.py --prep <prep> --of <manager|other|previous|self>`, then run steps 6 and 7.
+- **The manager has updated their notes.** Read them again up to today with `python3 ${CLAUDE_SKILL_DIR}/scripts/read_notes.py start --prep <prep> --until-today`, hand out its task as in step 4, then run steps 6 to 8.
+- **The manager brings or changes a feedback of step 3**, such as the person's self-reflection or late feedback from someone else that they didn't have then, or adding to one, cutting it or replacing part or all of it. Something they tell you in chat, such as a note of their own, goes into the current manager feedback, feedback from someone else into the other feedback, and the person's own reflection into the self-reflection. Update its summary as [Summaries](#summaries) says, record it whole again with `python3 ${CLAUDE_SKILL_DIR}/scripts/set_summary.py --prep <prep> --of <manager|other|previous|self>`, then run steps 6 to 8.
 
 ## Summaries
 

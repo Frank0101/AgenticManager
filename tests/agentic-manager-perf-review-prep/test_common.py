@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
                 os.path.basename(TEST_DIR), "scripts"))
 import common  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import (DATA, VS_VALUES_CONTENT, STEP_CHANGE_CONTENT, OBSERVATIONS, PREVIOUS, NOTES, VALUE_NAMES, MANAGER_FEEDBACK, PERSON, PREP, SLACK, NOTION_SEARCHES, PLAN_RESULT, WORK_ITEMS, WORK_RAW,  # noqa: E402
+from prep_fixture import (REVIEW_CONTENT, DATA, VS_VALUES_CONTENT, STEP_CHANGE_CONTENT, OBSERVATIONS, PREVIOUS, NOTES, VALUE_NAMES, MANAGER_FEEDBACK, PERSON, PREP, SLACK, NOTION_SEARCHES, PLAN_RESULT, WORK_ITEMS, WORK_RAW,  # noqa: E402
                            temp_output, write_prep)  # noqa: E402
 
 TODAY = date(2026, 11, 10)
@@ -485,6 +485,34 @@ class CommonTest(unittest.TestCase):
             with self.subTest(name):
                 problems = " ".join(
                     common.vs_values_content_problems({"values": lines}, DATA))
+                if expected is None:
+                    self.assertEqual(problems, "")
+                else:
+                    self.assertIn(expected, problems)
+
+    def test_review_content_problems(self):
+        # name: (the findings, data.json, expected in the problems, or None
+        # for none): each finding a section an agent wrote, the step change
+        # only with a previous feedback, and what is wrong within its words;
+        # none is a review that found nothing.
+        def finding(section, text="Wrong."):
+            return {"section": section, "finding": text}
+        cases = [("as found", REVIEW_CONTENT["findings"], DATA, None),
+                 ("nothing found", [], DATA, None),
+                 ("the step change", [finding("step-change")], DATA, None),
+                 ("the step change with nothing to compare", [finding("step-change")], {**DATA, "previous": None},
+                  "section must be one of observations, vs-values, work-impact"),
+                 ("an unknown section", [finding("jira")],
+                  DATA, "finding 1's section must be one of"),
+                 ("an empty finding", [
+                  finding("observations", " ")], DATA, "finding 1 is empty"),
+                 ("a finding too long", [finding("observations", "word " * (common.MAX_WORDS["finding"] + 1))], DATA,
+                  f"more than {common.WORDS['finding']}: cut it"),
+                 ("not a dict", ["Wrong."], DATA, "review_content.json must be")]
+        for name, findings, data, expected in cases:
+            with self.subTest(name):
+                problems = " ".join(common.review_content_problems(
+                    {"findings": findings}, data))
                 if expected is None:
                     self.assertEqual(problems, "")
                 else:

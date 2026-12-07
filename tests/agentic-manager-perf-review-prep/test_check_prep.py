@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
 import check_prep  # noqa: E402
 import common  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import (VS_VALUES_CONTENT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, MANAGER_FEEDBACK, NOTES, OTHER_FEEDBACK, PERSON, PREVIOUS_FEEDBACK, PREP,
+from prep_fixture import (REVIEW_BRIEF, REVIEW_CONTENT, VS_VALUES_CONTENT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, MANAGER_FEEDBACK, NOTES, OTHER_FEEDBACK, PERSON, PREVIOUS_FEEDBACK, PREP,
                           SLACK, DATA, WORK_RAW, temp_output, write_prep)  # noqa: E402
 
 TODAY = date(2026, 11, 10)
@@ -31,6 +31,32 @@ class CheckTest(unittest.TestCase):
             open(os.path.join(self.folder, PREP, folder, ".DS_Store"), "w").close()
         self.assertEqual(check_prep.check_prep(
             PREP, today=TODAY), {"ok": True, "errors": []})
+
+    def test_a_reviewed_prep(self):
+        # name: (the review's files written, expected in the errors, or None
+        # for none): once the review starts, its brief and findings are the
+        # prep's too, its findings by their rules.
+        cases = [("reviewed", {common.REVIEW_BRIEF: REVIEW_BRIEF, common.REVIEW_CONTENT: REVIEW_CONTENT}, None),
+                 ("findings not yet recorded", {
+                  common.REVIEW_BRIEF: REVIEW_BRIEF}, "missing review_content.json"),
+                 ("findings breaking a rule", {common.REVIEW_BRIEF: REVIEW_BRIEF,
+                                               common.REVIEW_CONTENT: {"findings": [{"section": "jira",
+                                                                                     "finding": "Wrong."}]}},
+                  "review_content.json: review_content.json's finding 1's section must be one of")]
+        for name, files, expected in cases:
+            with self.subTest(name):
+                write_prep(self.folder)
+                for file in (common.REVIEW_BRIEF, common.REVIEW_CONTENT):
+                    if os.path.exists(path := os.path.join(self.folder, PREP, file)):
+                        os.remove(path)
+                for file, value in files.items():
+                    common.write_prep_file(PREP, file, value)
+                errors = " ".join(check_prep.check_prep(
+                    PREP, today=TODAY)["errors"])
+                if expected is None:
+                    self.assertEqual(errors, "")
+                else:
+                    self.assertIn(expected, errors)
 
     def test_failures(self):
         # name: (changes to the prep's files, by write_prep()'s arguments,

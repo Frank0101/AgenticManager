@@ -10,12 +10,13 @@ impact's agent, where it needs to, opens the links in it.
 """
 import argparse
 import json
+import os
 
 from build_data import build_data
-from common import (FOLDER_NAME, MAX_EARLIER_BULLETS, PROTOCOL,
-                    OBSERVATIONS_SHAPE, OBSERVATIONS_TASK, VS_VALUES_SHAPE, VS_VALUES_TASK, WORDS, STEP_CHANGE_SHAPE, STEP_CHANGE_TASK, WORK_IMPACT_SHAPE,
-                    WORK_IMPACT_TASK, fill_protocol, link_commands, script_command, read_json, submit_section, work_folder,
-                    write_task_file)
+from common import (FOLDER_NAME, MAX_EARLIER_BULLETS, OBSERVATIONS_BRIEF, OBSERVATIONS_SHAPE, OBSERVATIONS_TASK, PROTOCOL,
+                    STEP_CHANGE_BRIEF, STEP_CHANGE_SHAPE, STEP_CHANGE_TASK, VS_VALUES_BRIEF, VS_VALUES_SHAPE, VS_VALUES_TASK,
+                    WORDS, WORK_IMPACT_BRIEF, WORK_IMPACT_SHAPE, WORK_IMPACT_TASK, agent_tasks, fill_protocol, link_commands,
+                    prep_dir, script_command, read_json, submit_section, work_folder, write_task_file)
 from make_brief import write_briefs
 from reading import person_section
 from set_step_change import set_step_change
@@ -30,65 +31,42 @@ def prepare(prep):
     <path>', 'Task vs-values: <path>' and 'Task work-impact: <path>'."""
     data = read_json(build_data(prep))
     briefs = write_briefs(prep)
-    observations_brief, step_change_brief, vs_values_brief, work_impact_brief = briefs
-    previous = bool(data["previous"])
     # Null needs no judgement: no agent is started to write it.
-    if not previous:
+    if not data["previous"]:
         set_step_change(prep, None)
-    texts = [(OBSERVATIONS_TASK, observations_task(prep, observations_brief)),
-             *([(STEP_CHANGE_TASK, step_change_task(prep, step_change_brief))]
-               if previous else []),
-             (VS_VALUES_TASK, vs_values_task(prep, vs_values_brief)),
-             (WORK_IMPACT_TASK, work_impact_task(prep, work_impact_brief))]
+    texts = [(name, section_task(prep, name)) for name in agent_tasks(data)]
     tasks = [write_task_file(work_folder(FOLDER_NAME, prep, name), name, text)
              for name, text in texts]
     return {"briefs": briefs, "tasks": tasks}
 
 
-def observations_task(prep, brief):
-    """The text of the task that writes the prep `prep`'s observations'
-    recaps from the brief at `brief`: its protocol, the person, the brief
-    and how to submit."""
-    words = {"recap_words": WORDS["recap"],
-             "context_words": WORDS["context"]}
-    return task_text(prep, OBSERVATIONS_TASK, words, brief, "set_observations.py", OBSERVATIONS_SHAPE)
+def section_task(prep, name, review=None):
+    """The text of the step 6 task `name` of the prep `prep`, from its brief,
+    with, when `review` names them, the problems a review found in its
+    answer."""
+    # The work and its impact's agent may open the items the brief lists.
+    brief, words, script, answer = {
+        OBSERVATIONS_TASK: (OBSERVATIONS_BRIEF, {"recap_words": WORDS["recap"], "context_words": WORDS["context"]},
+                            "set_observations.py", OBSERVATIONS_SHAPE),
+        STEP_CHANGE_TASK: (STEP_CHANGE_BRIEF, {"step_change_words": WORDS["step_change"]},
+                           "set_step_change.py", STEP_CHANGE_SHAPE),
+        VS_VALUES_TASK: (VS_VALUES_BRIEF, {"vs_value_words": WORDS["vs_value"]}, "set_vs_values.py", VS_VALUES_SHAPE),
+        WORK_IMPACT_TASK: (WORK_IMPACT_BRIEF, {"work_impact_words": WORDS["work_impact"],
+                                               "work_impact_line_words": WORDS["work_impact_line"],
+                                               "earlier_work_words": WORDS["earlier_work"],
+                                               "max_bullets": MAX_EARLIER_BULLETS, **link_commands()},
+                           "set_work_impact.py", WORK_IMPACT_SHAPE)}[name]
+    return task_text(prep, name, words, os.path.join(prep_dir(prep), brief), script, answer, review)
 
 
-def step_change_task(prep, brief):
-    """The text of the task that writes the prep `prep`'s step change from
-    the brief at `brief`: its protocol, the person, the brief and how to
-    submit."""
-    return task_text(prep, STEP_CHANGE_TASK, {"step_change_words": WORDS["step_change"]},
-                     brief, "set_step_change.py", STEP_CHANGE_SHAPE)
-
-
-def vs_values_task(prep, brief):
-    """The text of the task that writes the prep `prep`'s line on each
-    company value from the brief at `brief`: its protocol, the person, the
-    brief and how to submit."""
-    return task_text(prep, VS_VALUES_TASK, {"vs_value_words": WORDS["vs_value"]},
-                     brief, "set_vs_values.py", VS_VALUES_SHAPE)
-
-
-def work_impact_task(prep, brief):
-    """The text of the task that writes the prep `prep`'s work and its
-    impact from the brief at `brief`: its protocol, the person, the brief and
-    how to submit."""
-    # It may open the links the brief holds.
-    return task_text(prep, WORK_IMPACT_TASK, {"work_impact_words": WORDS["work_impact"],
-                                              "work_impact_line_words": WORDS["work_impact_line"],
-                                              "earlier_work_words": WORDS["earlier_work"],
-                                              "max_bullets": MAX_EARLIER_BULLETS, **link_commands()},
-                     brief, "set_work_impact.py", WORK_IMPACT_SHAPE)
-
-
-def task_text(prep, name, words, brief, script, answer):
+def task_text(prep, name, words, brief, script, answer, review=None):
     """The text of the task `name` of the prep `prep`: its protocol, filled
-    with `words`, the person, the brief at `brief`, and how to submit
-    `answer`, its shape, with `script`."""
+    with `words`, the person, the brief at `brief`, with `review`, what a
+    review found in its answer, and how to submit `answer`, its shape, with
+    `script`."""
     command = f"{script_command(__file__, script)} --prep {prep}"
     return "\n\n".join([fill_protocol(PROTOCOL, name, words), person_section(prep), f"## The brief\n\n{brief}",
-                        submit_section(command, answer)])
+                        *([review] if review else []), submit_section(command, answer)])
 
 
 def main(argv=None):

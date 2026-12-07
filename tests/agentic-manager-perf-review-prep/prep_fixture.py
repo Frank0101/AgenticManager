@@ -396,6 +396,27 @@ WORK_IMPACT_BRIEF = {"person": "Jane Doe",
                      "self": {"going_well": [{"id": "S-G1", "point": "Jane grew into leading the migration, as Jane sees it"}],
                               "to_improve": [], "context": []}}
 
+# What a review found, in two sections, the work first, though the report
+# shows VS Values before it; and the review's brief, worked out by hand:
+# every agent's answer by its task, the period's points with their ids, the
+# two feedbacks' points and the items the work cites.
+REVIEW_CONTENT = {"findings": [
+    {"section": "work-impact", "finding": "The billing migration's impact line says the payments team moved off the "
+     "old system; PROJ-1 shows the migration still in progress."},
+    {"section": "vs-values", "finding": "Ownership's line says delays are flagged late; I3 says so, but cite it."}]}
+REVIEW_BRIEF = {"person": "Jane Doe",
+                "sections": {"observations": OBSERVATIONS_CONTENT, "step-change": STEP_CHANGE_CONTENT,
+                             "vs-values": VS_VALUES_CONTENT, "work-impact": WORK_IMPACT_CONTENT},
+                **{part: STEP_CHANGE_BRIEF[part] for part in ("going_well", "to_improve", "context")},
+                "previous": WORK_IMPACT_BRIEF["previous"], "self": WORK_IMPACT_BRIEF["self"],
+                "items": {"PROJ-1": {"kind": "epic", "title": "Billing", "link": f"{JIRA_BASE}/browse/PROJ-1"},
+                          "acme/billing#1": {"kind": "pr", "title": "Migrate billing",
+                                             "link": "https://github.com/acme/billing/pull/1"},
+                          "https://www.notion.so/billing-plan": {"kind": "page", "title": "Billing plan",
+                                                                 "link": "https://www.notion.so/billing-plan"},
+                          "PROJ-13": {"kind": "issue", "title": "Retire old billing",
+                                      "link": f"{JIRA_BASE}/browse/PROJ-13"}}}
+
 
 def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
                other=OTHER_FEEDBACK, previous=PREVIOUS_FEEDBACK, self_feedback=SELF_FEEDBACK, notes=NOTES, data=DATA, slack=SLACK, raw_work=WORK_RAW,

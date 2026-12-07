@@ -322,9 +322,19 @@ STEP_CHANGE_CONTENT = "step_change_content.json"
 VS_VALUES_CONTENT = "vs_values_content.json"
 WORK_IMPACT_CONTENT = "work_impact_content.json"
 WORDS = {"recap": 450, "context": 150, "vs_value": 30, "step_change": 150,
-         "work_impact": 100, "work_impact_line": 30, "earlier_work": 30}
+         "work_impact": 100, "work_impact_line": 30, "earlier_work": 30, "finding": 50}
 MAX_WORDS = {"recap": 600, "context": 200, "vs_value": 40, "step_change": 200,
-             "work_impact": 130, "work_impact_line": 40, "earlier_work": 40}
+             "work_impact": 130, "work_impact_line": 40, "earlier_work": 40, "finding": 70}
+# Once the report passes its checks, an agent that wrote none of it reviews
+# what the agents wrote against the points and items they cite, and for
+# what matters that no section says; the tasks of the sections it finds
+# problems in are handed out again, once, each with what it found. Its
+# brief and its findings stay in the prep, beside what they review.
+REVIEW_TASK = "review"
+REVIEW_BRIEF = "review_brief.json"
+REVIEW_CONTENT = "review_content.json"
+REVIEW_SHAPE = '{"findings": [{"section": "work-impact", "finding": "..."}, ...]}'
+REVIEW_FIELDS = ("section", "finding")
 # The chart of the resolved issues by epic, beside the main focus.
 EPICS_CHART = "jira_epics.svg"
 # The GitHub cells of the report, in order, as the Jira ones, and the chart
@@ -336,7 +346,7 @@ CHART_FILES = (*(chart for _, chart in JIRA_CELLS), EPICS_CHART, *(chart for _, 
                REPOS_CHART)
 
 
-def expected_files(prep):
+def expected_files(prep, reviewed=False):
     """Every file the prep folder `prep` holds, and nothing else: the person,
     the period and who they are in each source, the current manager feedback on
     them, the period's other feedback, the previous feedback, the person's
@@ -346,11 +356,12 @@ def expected_files(prep):
     step change and the agent's step change, the brief of the company values
     and the agent's line for each, the brief of the work and its
     impact and the agent's account of it, the _raw folder of what each
-    source gave, and the report with its _charts folder."""
+    source gave, and the report with its _charts folder; once `reviewed`,
+    the review's brief and its findings too."""
     return {PERSON, *FEEDBACK_FILES.values(), NOTES, SLACK, DATA, OBSERVATIONS_BRIEF, OBSERVATIONS_CONTENT, STEP_CHANGE_BRIEF, STEP_CHANGE_CONTENT, VS_VALUES_BRIEF, VS_VALUES_CONTENT,
             WORK_IMPACT_BRIEF, WORK_IMPACT_CONTENT, RAW_DIR, report_name(
                 prep),
-            CHARTS_DIR}
+            CHARTS_DIR} | ({REVIEW_BRIEF, REVIEW_CONTENT} if reviewed else set())
 
 
 def report_name(prep):
@@ -838,6 +849,38 @@ def _is_evidence(item):
     return (isinstance(item, dict) and sorted(item) == ["date", "link"]
             and (item["date"] is None or isinstance(item["date"], str))
             and isinstance(item["link"], str) and (item["link"].startswith(WEB_LINK) or os.path.isabs(item["link"])))
+
+
+def review_content_problems(review, data):
+    """Why `review`, review_content.json's, isn't what a review found, empty
+    when it is, as REVIEW_SHAPE: each finding the task of the section it is
+    about, one an agent wrote for `data`, data.json, and what is wrong, of
+    at most its MAX_WORDS words; none when nothing is."""
+    what = REVIEW_CONTENT
+    if not (isinstance(review, dict) and list(review) == ["findings"] and isinstance(review["findings"], list)
+            and all(isinstance(finding, dict) and sorted(finding) == sorted(REVIEW_FIELDS)
+                    and all(isinstance(finding[name], str) for name in REVIEW_FIELDS)
+                    for finding in review["findings"])):
+        return [f"{what} must be {REVIEW_SHAPE}"]
+    sections = agent_tasks(data)
+    problems = []
+    for number, finding in enumerate(review["findings"], 1):
+        field = f"{what}'s finding {number}"
+        if finding["section"] not in sections:
+            problems.append(
+                f"{field}'s section must be one of {', '.join(sections)}")
+        if not finding["finding"].strip():
+            problems.append(
+                f"{field} is empty: say what is wrong and what the evidence shows")
+        elif problem := _length_problem(field, finding["finding"], "finding"):
+            problems.append(problem)
+    return problems
+
+
+def agent_tasks(data):
+    """The tasks of step 6's agents for `data`, data.json, in agent_files()'
+    order: the step change's only with a previous feedback to compare with."""
+    return [task for _, task, _ in agent_files() if task != STEP_CHANGE_TASK or data["previous"]]
 
 
 def agent_files():
