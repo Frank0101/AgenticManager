@@ -389,54 +389,34 @@ class CommonTest(unittest.TestCase):
                 common.prep_dir(prep)
 
     def test_observations_content_problems(self):
-        # name: (observations_content.json, going well's and to improve's
-        # groups, by value or None, and context's points, expected in its
-        # problems, or None for none): in a valued table, a summary for each
-        # value worth saying, of the values its table groups points under, at
-        # least one when it has any, and also only when it has points under
-        # no value; each within its words, naming no id; context empty exactly
-        # when its table holds no point.
-        def part(values, also=None):
-            return {"values": values, "also": also}
-        summaries = {"going_well": part({"Teamwork": "Good."}), "to_improve": part({}, "Better."),
-                     "context": "Moved team."}
-        groups = (["Teamwork", None], [None], 1)
-        long = "word " * (common.MAX_WORDS["value"] + 1)
-        cases = [("all summarised", summaries, groups, None),
-                 ("some values only", {**summaries, "going_well": part({"Teamwork": "Good."})},
-                  (["Teamwork", "Ownership"], [None], 1), None),
-                 ("no value summarised", {
-                  **summaries, "going_well": part({})}, groups, "summarises no value"),
-                 ("a value its table doesn't hold", {**summaries, "going_well": part({"Craft": "Good."})}, groups,
-                  "summarises Craft, which its table groups no point under"),
-                 ("also with no point under no value", {**summaries, "to_improve": part({"Ownership": "Better."},
-                                                                                        "And more.")},
-                  (["Teamwork", None], ["Ownership"], 1), "also must be null"),
-                 ("a value too long", {**summaries, "going_well": part({"Teamwork": long})}, groups,
-                  f"more than {common.WORDS['value']}: cut it"),
-                 ("an id in a value", {**summaries, "going_well": part({"Teamwork": "Good, as G3 says."})}, groups,
-                  "names G3"),
-                 ("an empty value", {
-                  **summaries, "going_well": part({"Teamwork": " "})}, groups, "is empty"),
-                 ("no point to improve", {
-                  **summaries, "to_improve": part({})}, (["Teamwork", None], [], 1), None),
-                 ("context too long", {**summaries, "context": "word " * (common.MAX_WORDS["context"] + 1)},
-                  groups, f"more than {common.WORDS['context']}: cut it"),
-                 ("a field missing", {"going_well": summaries["going_well"], "to_improve": summaries["to_improve"]},
-                  groups, 'must be {"going_well"'),
-                 ("a part as a text", {
-                  **summaries, "going_well": "Good."}, groups, 'must be {"going_well"'),
-                 ("context not summarised", {
-                  **summaries, "context": ""}, groups, "context is empty"),
-                 ("context of no point", summaries,
-                  (["Teamwork", None], [None], 0), "context must be empty"),
-                 ("no context", {**summaries, "context": ""}, (["Teamwork", None], [None], 0), None)]
-        for name, content, counts, expected in cases:
+        # name: (observations_content.json, how many points each table holds,
+        # going well, to improve and context, expected in its problems, or
+        # None for none): each part a recap within its words, naming no id,
+        # empty exactly when its table holds no point.
+        recaps = {"going_well": "Good.",
+                  "to_improve": "Better.", "context": "Moved team."}
+        counts = (2, 1, 1)
+        cases = [("all recapped", recaps, counts, None),
+                 ("a recap too long", {**recaps, "going_well": "word " * (common.MAX_WORDS["recap"] + 1)}, counts,
+                  f"more than {common.WORDS['recap']}: cut it"),
+                 ("context too long", {**recaps, "context": "word " * (common.MAX_WORDS["context"] + 1)}, counts,
+                  f"more than {common.WORDS['context']}: cut it"),
+                 ("an id in a recap", {
+                  **recaps, "going_well": "Good, as G2 says."}, counts, "names G2"),
+                 ("an empty recap", {
+                  **recaps, "to_improve": " "}, counts, "to_improve is empty"),
+                 ("a recap of no point", recaps,
+                  (2, 0, 1), "to_improve must be empty"),
+                 ("no recap of no point", {
+                  **recaps, "context": ""}, (2, 1, 0), None),
+                 ("a field missing", {"going_well": "Good.", "to_improve": "Better."}, counts,
+                  'must be {"going_well"'),
+                 ("a part as values", {**recaps, "going_well": {"Teamwork": "Good."}}, counts,
+                  'must be {"going_well"')]
+        for name, content, sizes, expected in cases:
             with self.subTest(name):
-                *valued, context = counts
-                observations = {**{name: [{"value": value} for value in values]
-                                   for name, values in zip(("going_well", "to_improve"), valued)},
-                                "context": [{"point": "Moved team"}] * context}
+                observations = {part: [{"point": "A point"}] * size
+                                for part, size in zip(("going_well", "to_improve", "context"), sizes)}
                 problems = " ".join(common.observations_content_problems(
                     content, {"observations": observations}))
                 if expected is None:
@@ -464,9 +444,9 @@ class CommonTest(unittest.TestCase):
         long = "word " * (common.MAX_WORDS["step_change"] + 1)
         cases = [("as written", step, PREVIOUS, None),
                  ("only the to-improve rows", {**step, "rows": [row("P-I1", "improved"),
-                                                                row("P-I2", "worsened", "I2")]},
+                                                                row("P-I2", "worsened", "I3")]},
                   PREVIOUS, None),
-                 ("improved with evidence", {**step, "rows": [row("P-I1", "improved", "G2"),
+                 ("improved with evidence", {**step, "rows": [row("P-I1", "improved", "G4"),
                                                               row("P-I2", "improved")]}, PREVIOUS, None),
                  ("a previous context point", {**step, "rows": [*rows, row("P-C1", "context_change", "C2")]},
                   context_review, None),
@@ -480,18 +460,18 @@ class CommonTest(unittest.TestCase):
                   PREVIOUS, "must be {\"summary\""),
                  ("a to-improve point with no row", {**step, "rows": rows[:1]}, PREVIOUS,
                   "no row for P-I1, P-I2"),
-                 ("a to-improve point held", {**step, "rows": [*rows[:3], row("P-I1", "held", "G1")]},
+                 ("a to-improve point held", {**step, "rows": [*rows[:3], row("P-I1", "held", "G3")]},
                   PREVIOUS, "row 4's change, 'held', must be improved or still_to_improve or worsened"),
                  ("a going-well point improved", {**step, "rows": [row("P-G1", "improved"), *rows[1:]]},
                   PREVIOUS, "row 1's change, 'improved', must be held or worsened"),
-                 ("a row with no previous point not context", {**step, "rows": [*rows, row(None, "worsened", "I1")]},
+                 ("a row with no previous point not context", {**step, "rows": [*rows, row(None, "worsened", "I2")]},
                   PREVIOUS, "must be new_context for a row with no previous_point"),
                  ("a row with no previous point changed", {**step, "rows": [*rows, row(None, "context_change", "C2")]},
                   PREVIOUS, "row 5's change, 'context_change', must be new_context for a row with no "
                   "previous_point"),
                  ("a row with no previous point citing no context",
                   {**step, "rows": [*rows,
-                                    row(None, "new_context", "G1")]}, PREVIOUS,
+                                    row(None, "new_context", "G3")]}, PREVIOUS,
                   "row 5 has no previous_point, so its evidence must cite the period context point"),
                  ("still to improve with no evidence", {**step, "rows": [*rows[:1], row("P-I2", "still_to_improve"),
                                                                          *rows[2:]]},
@@ -500,19 +480,19 @@ class CommonTest(unittest.TestCase):
                   PREVIOUS, "row 1's evidence is empty"),
                  ("an id that isn't a period point", {**step, "rows": [row("P-G1", "held", "G9"), *rows[1:]]},
                   PREVIOUS, "row 1's evidence names G9, not points of the period"),
-                 ("an id cited twice", {**step, "rows": [row("P-G1", "held", "G3", "G3"), *rows[1:]]},
+                 ("an id cited twice", {**step, "rows": [row("P-G1", "held", "G2", "G2"), *rows[1:]]},
                   PREVIOUS, "row 1's evidence names a point more than once"),
-                 ("a previous point that isn't one", {**step, "rows": [*rows, row("P-G2", "held", "G1")]},
+                 ("a previous point that isn't one", {**step, "rows": [*rows, row("P-G2", "held", "G3")]},
                   PREVIOUS, "row 5's previous_point, 'P-G2', must be one of the previous feedback's points"),
                  ("a previous point twice, an aspect each", {**step, "rows": [
-                     row("P-I1", "improved", "G2"), row("P-I1", "still_to_improve", "I1"), *rows[1:3]]},
+                     row("P-I1", "improved", "G4"), row("P-I1", "still_to_improve", "I2"), *rows[1:3]]},
                   PREVIOUS, None),
                  ("a previous point twice, the same change", {**step, "rows": [*rows, row("P-I1", "improved")]},
                   PREVIOUS, None),
                  ("a previous point twice, one with no evidence to cite", {**step, "rows": [
                      *rows, row("P-I1", "still_to_improve")]}, PREVIOUS, "row 5's evidence is empty"),
                  ("a to-improve point with only the other's rows", {**step, "rows": [
-                     row("P-I1", "improved", "G2"), row("P-I1", "still_to_improve", "I1"), rows[0]]},
+                     row("P-I1", "improved", "G4"), row("P-I1", "still_to_improve", "I2"), rows[0]]},
                   PREVIOUS, "no row for P-I2"),
                  ("a row's field missing", {**step, "rows": [*rows, {"previous_point": "P-I1", "change": "improved"}]},
                   PREVIOUS, "row 5 must be"),

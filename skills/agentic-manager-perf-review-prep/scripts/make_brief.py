@@ -1,9 +1,9 @@
-"""Writes a prep's three briefs from data.json: observations_brief.json, what the agent reads to write observations_content.json, its summary of what is going well, what to improve and the context, step_change_brief.json, what it reads to write step_change_content.json, the step change from the previous feedback, and work_impact_brief.json, what it reads to write work_impact_content.json, the person's work and its impact, in the period and earlier.
+"""Writes a prep's three briefs from data.json: observations_brief.json, what the agent reads to write observations_content.json, its recap of what is going well, what to improve and the context, step_change_brief.json, what it reads to write step_change_content.json, the step change from the previous feedback, and work_impact_brief.json, what it reads to write work_impact_content.json, the person's work and its impact, in the period and earlier.
 
 Like the report, each is a view of data.json, and holds only what its task
-needs. The summaries need the company values and, as the tables order points
-by value, not weight, the work's main focus: a measure of volume, not
-impact, that helps a summary open with what matters most. The step change
+needs. The recaps need the company values, which a recap may name, and the
+work's main focus, a measure of volume, not impact, as the tables order
+points by day, not weight. The step change
 needs the previous feedback and every point's id, so it cites points by id
 rather than retyping them; so does the work, with the self-reflection too,
 for the earlier work and the detail it adds.
@@ -13,7 +13,7 @@ import json
 import os
 
 from common import (OBSERVATIONS_BRIEF, DATA, OBSERVATION_HEADINGS, OBSERVATION_SOURCES, PERSON, STEP_CHANGE_BRIEF,
-                    VALUED_PARTS, VALUES, WORK_IMPACT_BRIEF, company_setting, observation_points, prep_dir, read_json,
+                    VALUED_PARTS, VALUES, WORK_IMPACT_BRIEF, company_setting, prep_dir, read_json,
                     write_prep_file)
 
 # The most recent items a group of the work lists in the work and its
@@ -39,11 +39,11 @@ def write_briefs(prep):
 
 
 def build_brief(person, data, values):
-    """The brief of the observations' summaries, from `person`, person.json,
+    """The brief of the observations' recaps, from `person`, person.json,
     `data`, data.json, and `values`, the company's, each with its meaning:
     the person, the values, focus, the main focus of their pull requests and
     of their resolved issues, each entry with its share, and each table's
-    points by period_entries(), without their ids, which no summary cites."""
+    points by period_entries(), without their ids, which no recap cites."""
     return {"person": person["person"], "values": values,
             "focus": {"github": [{"repo": entry["repo"], "prs": entry["prs"], "share": entry["share"]}
                                  for entry in data["github"]["focus"]],
@@ -117,24 +117,21 @@ def work_groups(items, group_of, shown):
 def period_entries(observations):
     """{part: points}: for each part of OBSERVATION_HEADINGS, the points of
     its table in `observations`, data.json's, in its order, each {id, point,
-    values, source, when}: in VALUED_PARTS the values it names, the first
-    the one its row sits under, none in context, which names none; its
-    source as the report names it, and when it was seen, its latest
-    evidence's day, null when none is dated, as with the feedbacks."""
-    def entry(point, values=None):
-        return {"id": point["id"], "point": point["point"], **({} if values is None else {"values": values}),
-                "source": OBSERVATION_SOURCES[point["source"]],
-                "when": point["date"]}
-    return {part: [entry(point, [value for value in (group["value"], point["also"]) if value])
-                   for group in observations[part] for point in group["points"]]
-            if part in VALUED_PARTS else [entry(point) for point in observation_points(observations, part)]
+    values, source, when}: in VALUED_PARTS the values it names, none in
+    context, which names none; its source as the report names it, and when
+    it was seen, its latest evidence's day, null when none is dated, as with
+    the feedbacks."""
+    return {part: [{"id": point["id"], "point": point["point"],
+                    **({"values": point["values"]} if part in VALUED_PARTS else {}),
+                    "source": OBSERVATION_SOURCES[point["source"]], "when": point["date"]}
+                   for point in observations[part]]
             for part in OBSERVATION_HEADINGS}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Write the prep's briefs from data.json: observations_brief.json, the points of each table of "
-        "observations, going well, to improve and context, which the agent summarises in observations_content.json, "
+        "observations, going well, to improve and context, which the agent recaps in observations_content.json, "
         "step_change_brief.json, those points with their ids and the previous feedback, which it compares in "
         "step_change_content.json, and work_impact_brief.json, the person's work by epic, repository and page, "
         "with those points, the previous feedback's and the self-reflection's, from which it writes "

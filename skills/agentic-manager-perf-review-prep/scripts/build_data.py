@@ -15,7 +15,7 @@ import os
 import statistics
 from collections import Counter
 
-from common import (BINS_PER_DECADE, calendar_week, calendar_weeks, latest_day, newest_key, DATA, FOCUS_SHARE, MAX_GROUPS, OBSERVATION_HEADINGS, SUMMARY_FILES, SUMMARY_PARTS, VALUED_PARTS, VALUES, PREVIOUS_ID, SELF_ID, point_id, project_of, PERSON, WORK_LISTS, company_names, epic_of, jira_search_url, pull_search_url, period_days, prep_dir, raw_work_problems,
+from common import (BINS_PER_DECADE, calendar_week, calendar_weeks, latest_day, newest_key, DATA, FOCUS_SHARE, MAX_GROUPS, OBSERVATION_HEADINGS, SUMMARY_FILES, SUMMARY_PARTS, VALUED_PARTS, PREVIOUS_ID, SELF_ID, point_id, project_of, PERSON, WORK_LISTS, epic_of, jira_search_url, pull_search_url, period_days, prep_dir, raw_work_problems,
                     is_sub_task, read_json, read_raw_work, work_items, write_prep_file)
 
 # The searches data.json links to, by what they find: each list's, and the
@@ -38,7 +38,7 @@ def build_data(prep):
     if missing := [name for name, summary in summaries.items() if summary is None]:
         raise SystemExit(f"{', '.join(SUMMARY_FILES[name] for name in missing)} missing: record them first, "
                          "in steps 3 and 4")
-    return write_prep_file(prep, DATA, build(raws, person, summaries, company_names(VALUES)))
+    return write_prep_file(prep, DATA, build(raws, person, summaries))
 
 
 def read_summaries(prep):
@@ -57,13 +57,13 @@ def raws_problems(raws, days):
     return [problem for source, raw in raws.items() for problem in raw_work_problems(source, raw, days)]
 
 
-def build(raws, person, summaries, values):
+def build(raws, person, summaries):
     """data.json from `raws`, every source's raw file, for the period in
     `person`: weeks, the period's calendar weeks, and for each
     source its items, its facts and its searches' addresses; a Notion page
     with its calendar week, by calendar_week(), as its search may span only
     part of one; observations, the points of `summaries`' current manager
-    feedback, other feedback, notes and Slack, by observations(), with `values`, the company's;
+    feedback, other feedback, notes and Slack, by observations();
     previous, the previous feedback, and self, the self-reflection, each by
     feedback_parts(), null when it has no points."""
     weeks = calendar_weeks(person["start"], person["end"])
@@ -75,51 +75,31 @@ def build(raws, person, summaries, values):
                                  for page in lists["created"]]}
         data[source] = {
             **lists, **source_facts(source, lists, weeks), **search_urls(source, raw)}
-    data["observations"] = observations(summaries, values)
+    data["observations"] = observations(summaries)
     data["previous"] = feedback_parts(summaries["previous"], PREVIOUS_ID)
     data["self"] = feedback_parts(summaries["self"], SELF_ID)
     return data
 
 
-def data_problems(data, raws, person, summaries, values):
+def data_problems(data, raws, person, summaries):
     """Why `data` isn't data.json as build() makes it from `raws`, every
-    source's raw file or None while one is missing, and `summaries`, with
-    `values`, empty when it is."""
+    source's raw file or None while one is missing, and `summaries`, empty
+    when it is."""
     if problems := raws_problems(raws, period_days(person)):
         return problems
-    if data != build(raws, person, summaries, values):
+    if data != build(raws, person, summaries):
         return ["data.json doesn't match the raw files and summaries it is built from: run prepare_report.py again"]
     return []
 
 
 # The observations.
 
-def observations(summaries, values):
+def observations(summaries):
     """The points of `summaries`, the current manager feedback's, the other
-    feedback's, the notes' summary and Slack's, for each
-    part of OBSERVATION_HEADINGS, by part_points(), each with its id, by
-    point_id(), in its table's order: a
-    part of VALUED_PARTS as a group for each of `values` that a point names
-    first, those with the most points first, in their order when as many,
-    then one, its value null, of the points that name none, each point
-    {id, point, also, source, date, evidence}, also the second value it
-    names, null when it names one or none, so it shows though the point sits
-    under its first; context, which names no value, as its points alone."""
-    result = {}
-    for part in OBSERVATION_HEADINGS:
-        points = part_points(summaries, part)
-        if part not in VALUED_PARTS:
-            result[part] = numbered(points, part)
-            continue
-        counts = Counter(point["value"] for point in points)
-        ranked = [*sorted((value for value in values if counts[value]), key=lambda value: -counts[value]),
-                  *([None] if counts[None] else [])]
-        ordered = numbered(
-            [point for value in ranked for point in points if point["value"] == value], part)
-        result[part] = [{"value": value, "points": [{key: field for key, field in point.items() if key != "value"}
-                                                    for point in ordered if point["value"] == value]}
-                        for value in ranked]
-    return result
+    feedback's, the notes' summary and Slack's, for each part of
+    OBSERVATION_HEADINGS, by part_points(), each with its id, by point_id(),
+    in that order."""
+    return {part: numbered(part_points(summaries, part), part) for part in OBSERVATION_HEADINGS}
 
 
 def numbered(points, part, prefix=""):
@@ -134,8 +114,8 @@ def part_points(summaries, part):
     the other feedback's, the notes' and Slack's, the most recent first,
     those with no date first, as
     the most recent of all, by the latest of their dated evidence's: each
-    {point, source, date, evidence}, and in VALUED_PARTS its also and its
-    value, the first it names or null; its source a key of SUMMARY_FILES,
+    {point, source, date, evidence}, and in VALUED_PARTS the values it
+    names, after its text; its source a key of SUMMARY_FILES,
     and its evidence a reading's, the most recent first the same way, those
     of a day in the order given, empty for the feedbacks'."""
     points = [{**point_text(point, part), "source": source, "date": None, "evidence": []}
@@ -149,12 +129,11 @@ def part_points(summaries, part):
 
 def point_text(point, part):
     """{point}, the text of `point`, a point of `part`, and in VALUED_PARTS
-    {also, value}: the second company value it names and the first, each
-    null when it names fewer. A feedback's context point is a sentence alone."""
+    {values}, the company values it names. A feedback's context point is a
+    sentence alone."""
     if part not in VALUED_PARTS:
         return {"point": summary_text(point)}
-    return {"point": point["point"], "also": point["values"][1] if len(point["values"]) > 1 else None,
-            "value": next(iter(point["values"]), None)}
+    return {"point": point["point"], "values": point["values"]}
 
 
 def newest(dated):
@@ -170,9 +149,7 @@ def feedback_parts(summary, prefix):
     has no points, as there is then nothing to compare or cite."""
     if not any(summary.values()):
         return None
-    return {part: numbered([{"point": summary_text(point), **({"values": point["values"]}
-                                                              if part in VALUED_PARTS else {})}
-                            for point in summary[part]], part, prefix)
+    return {part: numbered([point_text(point, part) for point in summary[part]], part, prefix)
             for part in SUMMARY_PARTS}
 
 

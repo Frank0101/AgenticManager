@@ -22,9 +22,8 @@ PERSON = {"person": "Jane Doe", "start": "2026-08-10", "end": "2026-11-10",
                       "slack-mcp": {"id": "U012AB3CD", "name": "Jane Doe"},
                       "logseq-fs": {"links": ["Jane", "Jane Promotion"]}}}
 # The current manager feedback and the other feedback of the period, whose
-# points join the observations: the manager's name no value, so they come
-# after the others, their context empty so the context points keep their
-# ids; and the previous feedback, the step change's baseline.
+# points join the observations, their context empty so the context points
+# keep their ids; and the previous feedback, the step change's baseline.
 MANAGER_FEEDBACK = {"going_well": [{"point": "Has led the billing migration well since May", "values": []}],
                     "to_improve": [{"point": "Could share progress with the wider team more often", "values": []}],
                     "context": []}
@@ -120,37 +119,35 @@ def weekly(*indexes):
 
 
 # The Observations section's points, worked out by hand from
-# OTHER_FEEDBACK, NOTES and SLACK, each with its id by its place: going
-# well, under Teamwork, which has the most, Slack's, of 3 September, before
-# the notes', of 2 September, then under Ownership the other feedback's; to
-# improve, under Ownership, the other feedback's, which has no date, first,
-# then the notes' point, its evidence the most recent first; context, not
-# grouped, the other feedback's point first, undated, then the notes' point,
-# as its one evidence, a page's, is undated, then Slack's, of 20 August.
+# MANAGER_FEEDBACK, OTHER_FEEDBACK, NOTES and SLACK, each with its id by its
+# place, the most recent first, the undated first as the most recent of
+# all, in the feedbacks' order: going well, the manager feedback's, the
+# other feedback's, then Slack's, of 3 September, and the notes', of 2
+# September; to improve, the manager feedback's, the other feedback's, then
+# the notes' point, its evidence the most recent first; context, the other
+# feedback's point first, undated, then the notes' point, as its one
+# evidence, a page's, is undated, then Slack's, of 20 August.
 OBSERVATIONS = {
     "going_well": [
-        {"value": "Teamwork", "points": [
-            {"id": "G1", "point": "Explained the outage's cause in the incident channel, and colleagues thanked them", "also": None,
-             "source": "slack", "date": "2026-09-03",
-             "evidence": [{"date": "2026-09-03", "link": "https://acme.slack.com/archives/C1/p1"}]},
-            {"id": "G2", "point": "Presented the migration to the wider team", "also": "Ownership", "source": "notes", "date": "2026-09-02",
-             "evidence": [{"date": "2026-09-02", "link": "/vault/journals/2026_09_02.md"}]}]},
-        {"value": "Ownership", "points": [
-            {"id": "G3", "point": "Agreed to own the billing migration and has kept to its plan", "also": None, "source": "other",
-             "date": None, "evidence": []}]},
-        {"value": None, "points": [
-            {"id": "G4", "point": "Has led the billing migration well since May", "also": None, "source": "manager",
-             "date": None, "evidence": []}]}],
+        {"id": "G1", "point": "Has led the billing migration well since May", "values": [], "source": "manager",
+         "date": None, "evidence": []},
+        {"id": "G2", "point": "Agreed to own the billing migration and has kept to its plan", "values": ["Ownership"],
+         "source": "other", "date": None, "evidence": []},
+        {"id": "G3", "point": "Explained the outage's cause in the incident channel, and colleagues thanked them",
+         "values": ["Teamwork"], "source": "slack", "date": "2026-09-03",
+         "evidence": [{"date": "2026-09-03", "link": "https://acme.slack.com/archives/C1/p1"}]},
+        {"id": "G4", "point": "Presented the migration to the wider team", "values": ["Teamwork", "Ownership"],
+         "source": "notes", "date": "2026-09-02",
+         "evidence": [{"date": "2026-09-02", "link": "/vault/journals/2026_09_02.md"}]}],
     "to_improve": [
-        {"value": "Ownership", "points": [
-            {"id": "I1", "point": "Could raise risks earlier in planning", "also": None, "source": "other",
-             "date": None, "evidence": []},
-            {"id": "I2", "point": "Didn't flag delays until asked, many times", "also": None, "source": "notes", "date": "2026-10-01",
-             "evidence": [{"date": "2026-10-01", "link": "/vault/journals/2026_10_01.md"},
-                          {"date": "2026-08-20", "link": "/vault/journals/2026_08_20.md"}]}]},
-        {"value": None, "points": [
-            {"id": "I3", "point": "Could share progress with the wider team more often", "also": None, "source": "manager",
-             "date": None, "evidence": []}]}],
+        {"id": "I1", "point": "Could share progress with the wider team more often", "values": [], "source": "manager",
+         "date": None, "evidence": []},
+        {"id": "I2", "point": "Could raise risks earlier in planning", "values": ["Ownership"], "source": "other",
+         "date": None, "evidence": []},
+        {"id": "I3", "point": "Didn't flag delays until asked, many times", "values": ["Ownership"], "source": "notes",
+         "date": "2026-10-01",
+         "evidence": [{"date": "2026-10-01", "link": "/vault/journals/2026_10_01.md"},
+                      {"date": "2026-08-20", "link": "/vault/journals/2026_08_20.md"}]}],
     "context": [
         {"id": "C1", "point": "Is preparing a promotion case with the manager", "source": "other", "date": None,
          "evidence": []},
@@ -256,25 +253,25 @@ REPORT_FOLDER = "/vault/.out/perf-review-preps/Jane-Doe_26-11-10"
 # The summaries data.json is built from, by their name.
 SUMMARIES = {"manager": MANAGER_FEEDBACK, "other": OTHER_FEEDBACK, "previous": PREVIOUS_FEEDBACK,
              "self": SELF_FEEDBACK, "notes": NOTES, "slack": SLACK}
-# The agent's summaries of the three tables and its step change, and the
+# The agent's recaps of the three tables and its step change, and the
 # briefs it writes them from, worked out by hand from DATA: the work's main
 # focus, and each table's points in its order, with the values each names, its
 # source and when it was seen, and for the step change their ids and the
 # previous feedback.
-OBSERVATIONS_CONTENT = {"going_well": {"values": {
-    "Teamwork": "Jane explains outages to the teams around them and presented the billing migration to the wider team.",
-    "Ownership": "Jane has owned the billing migration and kept to its plan."}, "also": None},
-    "to_improve": {"values": {"Ownership": "Jane flagged delays only when asked, many times, and should raise them early."},
-                   "also": "Jane could share progress with the wider team more often."},
+OBSERVATIONS_CONTENT = {
+    "going_well": "Jane has led the billing migration well and kept to its plan, explains outages to the teams around "
+                  "them and presented the migration to the wider team.",
+    "to_improve": "Jane flagged delays only when asked, many times, and should raise them early, sharing progress with "
+                  "the wider team more often.",
     "context": "Jane moved to the payments team in the summer and is preparing a promotion case with the manager."}
 # The design review is no longer raised; flagging delays, raised in
 # the previous feedback, still is; the migration held; and the move to
 # payments, a period context point, is new since it.
 STEP_CHANGE_CONTENT = {"summary": "Jane no longer needs support to lead a design review, but still flags delays only when "
                        "asked, as the previous feedback said.",
-                       "rows": [{"previous_point": "P-G1", "change": "held", "evidence": ["G3"]},
+                       "rows": [{"previous_point": "P-G1", "change": "held", "evidence": ["G2"]},
                                 {"previous_point": "P-I2", "change": "still_to_improve",
-                                 "evidence": ["I2", "I1"]},
+                                 "evidence": ["I3", "I2"]},
                                 {"previous_point": None, "change": "new_context",
                                  "evidence": ["C2"]},
                                 {"previous_point": "P-I1", "change": "improved", "evidence": []}]}
@@ -288,20 +285,20 @@ CONTEXT_DATA = {**DATA, "previous": {**PREVIOUS,
 CONTEXT_STEP_CHANGE = {**STEP_CHANGE_CONTENT, "rows": [
     *STEP_CHANGE_CONTENT["rows"], {"previous_point": "P-C1", "change": "context_change", "evidence": ["C1"]}]}
 STEP_CHANGE_BRIEF = {"person": "Jane Doe",
-                     "going_well": [{"id": "G1", "point": "Explained the outage's cause in the incident channel, and colleagues "
-                                     "thanked them", "values": ["Teamwork"], "source": "Slack", "when": "2026-09-03"},
-                                    {"id": "G2", "point": "Presented the migration to the wider team",
-                                     "values": ["Teamwork", "Ownership"], "source": "Manager's notes", "when": "2026-09-02"},
-                                    {"id": "G3", "point": "Agreed to own the billing migration and has kept to its plan",
+                     "going_well": [{"id": "G1", "point": "Has led the billing migration well since May", "values": [],
+                                     "source": "Manager feedback", "when": None},
+                                    {"id": "G2", "point": "Agreed to own the billing migration and has kept to its plan",
                                      "values": ["Ownership"], "source": "Other feedback", "when": None},
-                                    {"id": "G4", "point": "Has led the billing migration well since May", "values": [],
-                                     "source": "Manager feedback", "when": None}],
-                     "to_improve": [{"id": "I1", "point": "Could raise risks earlier in planning", "values": ["Ownership"],
+                                    {"id": "G3", "point": "Explained the outage's cause in the incident channel, and colleagues "
+                                     "thanked them", "values": ["Teamwork"], "source": "Slack", "when": "2026-09-03"},
+                                    {"id": "G4", "point": "Presented the migration to the wider team",
+                                     "values": ["Teamwork", "Ownership"], "source": "Manager's notes", "when": "2026-09-02"}],
+                     "to_improve": [{"id": "I1", "point": "Could share progress with the wider team more often", "values": [],
+                                     "source": "Manager feedback", "when": None},
+                                    {"id": "I2", "point": "Could raise risks earlier in planning", "values": ["Ownership"],
                                      "source": "Other feedback", "when": None},
-                                    {"id": "I2", "point": "Didn't flag delays until asked, many times", "values": ["Ownership"],
-                                     "source": "Manager's notes", "when": "2026-10-01"},
-                                    {"id": "I3", "point": "Could share progress with the wider team more often", "values": [],
-                                     "source": "Manager feedback", "when": None}],
+                                    {"id": "I3", "point": "Didn't flag delays until asked, many times", "values": ["Ownership"],
+                                     "source": "Manager's notes", "when": "2026-10-01"}],
                      "context": [{"id": "C1", "point": "Is preparing a promotion case with the manager",
                                   "source": "Other feedback", "when": None},
                                  {"id": "C2", "point": "Moved to the payments team in the summer", "source": "Manager's notes",
@@ -338,7 +335,7 @@ def temp_output(test):
 
 
 # The agent's account of the work and its impact, from DATA: the billing
-# migration, whose latest evidence is G2, seen on 2 September, comes before
+# migration, whose latest evidence is G4, seen on 2 September, comes before
 # the retirement of the old billing, an issue created on 20 August; and the
 # brief it is written from, worked out by hand: the issues by epic, those
 # with none as one more group, the pull requests by repository and the
@@ -346,7 +343,7 @@ def temp_output(test):
 # the two feedbacks' points; and the earlier work, from the previous
 # feedback, the self-reflection adding detail.
 BILLING_EVIDENCE = [f"{JIRA_BASE}/browse/PROJ-1", "https://github.com/acme/billing/pull/1",
-                    "https://www.notion.so/billing-plan", "G3", "G2", "S-G1"]
+                    "https://www.notion.so/billing-plan", "G2", "G4", "S-G1"]
 EARLIER = [{"text": "Delivered the first billing migration on time, growing into leading it.",
             "evidence": ["P-G1", "S-G1"]}]
 WORK_IMPACT_CONTENT = {"initiatives": [
@@ -359,7 +356,7 @@ NO_EARLIER_WORK_IMPACT = {**WORK_IMPACT_CONTENT, "earlier": []}
 # A work and impact that cites a point alone, for a data.json whose items
 # differ from DATA's.
 POINT_WORK_IMPACT = {"initiatives": [{"title": "Outages", "impact": "The teams around Jane understood the outage.", "paragraph": "Jane explained an outage's cause to the teams "
-                                      "around them.", "evidence": ["G1"]}], "earlier": EARLIER}
+                                      "around them.", "evidence": ["G3"]}], "earlier": EARLIER}
 WORK_IMPACT_BRIEF = {"person": "Jane Doe",
                      "epics": [{"key": "PROJ-1", "title": "Billing", "url": f"{JIRA_BASE}/browse/PROJ-1", "items": 1,
                                 "recent": [{"key": "PROJ-12", "title": "Migrate billing",
@@ -394,7 +391,7 @@ def write_prep(folder, person=PERSON, prep=PREP, manager=MANAGER_FEEDBACK,
     `work_impact_content`, each left out when None, the _raw folder, with
     `raw_work`, each source's raw file, unless None, and, with `report` and
     both a person and data, the report as finish_report.py writes it, with
-    its charts, each an empty drawing, its summaries OBSERVATIONS_CONTENT's when
+    its charts, each an empty drawing, its recaps OBSERVATIONS_CONTENT's when
     `observations_content` is None, its step change STEP_CHANGE_CONTENT's when `step_change_content` is
     and its work and impact WORK_IMPACT_CONTENT's when `work_impact_content` is, as if they went after
     the report was written."""

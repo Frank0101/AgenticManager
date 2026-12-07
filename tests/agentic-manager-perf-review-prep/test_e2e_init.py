@@ -329,16 +329,13 @@ class ScriptsTest(unittest.TestCase):
             self.assertIn(expected, err)
         self.run_ok(WORK_IMPACT_SCRIPT, "--prep", prep, stdin=json.dumps(
             {"initiatives": [{**initiative, "evidence": [epic, PR["url"], "P-G1", "S-G1"]}], "earlier": [earlier]}))
-        # Each valued summary is by the values its table groups points under.
-        content: dict[str, object] = {part: {"values": {value: "Jane did well." for value in {
-            point["values"][0] for point in brief[part] if point["values"]}},
-            "also": "Jane did more." if any(not point["values"] for point in brief[part]) else None}
-            for part in ("going_well", "to_improve")}
-        content["context"] = "Jane moved team." if brief["context"] else ""
+        # Each part is recapped exactly when its table holds points.
+        content = {part: "Jane did well." if brief[part] else "" for part in (
+            "going_well", "to_improve", "context")}
         code, _, err = self.run_script(OBSERVATIONS_SCRIPT, "--prep", prep, stdin=json.dumps(
-            {**content, "going_well": {"values": {"Craft": "Jane did well."}, "also": None}}))
+            {**content, "going_well": ""}))
         self.assertEqual(code, 1)
-        self.assertIn("which its table groups no point under", err)
+        self.assertIn("going_well is empty", err)
         self.run_ok(OBSERVATIONS_SCRIPT, "--prep",
                     prep, stdin=json.dumps(content))
         # The step change compares with the previous feedback: it raised

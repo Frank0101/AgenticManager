@@ -18,12 +18,11 @@ from prep_fixture import OBSERVATIONS_CONTENT, PREP, temp_output, write_prep  # 
 
 class SetObservationsTest(unittest.TestCase):
     def test_set_observations(self):
-        # Written once it summarises data.json's tables; refused, writing
+        # Written once it recaps data.json's tables; refused, writing
         # nothing, with every problem.
         folder = temp_output(self)
         write_prep(folder, observations_content=None, report=False)
-        cases = [("no value summarised", {**OBSERVATIONS_CONTENT, "to_improve": {"values": {}, "also": None}},
-                  "to_improve summarises no value"),
+        cases = [("a part not recapped", {**OBSERVATIONS_CONTENT, "to_improve": ""}, "to_improve is empty"),
                  ("a step change too", {**OBSERVATIONS_CONTENT, "step_change": None}, "observations_content.json must be")]
         for name, value, expected in cases:
             with self.subTest(name), self.assertRaisesRegex(SystemExit, f"{expected}(.|\n)*END_OF_INPUT"):

@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
 import build_data  # noqa: E402
 import common  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import (DATA, DATA_BY_PROJECT, DATA_NO_EPIC_FIRST, PERSON, PREP, SUMMARIES, VALUE_NAMES, WEEKS, WORK_RAW,  # noqa: E402
+from prep_fixture import (DATA, DATA_BY_PROJECT, DATA_NO_EPIC_FIRST, PERSON, PREP, SUMMARIES, WEEKS, WORK_RAW,  # noqa: E402
                           temp_output, write_prep)
 
 
@@ -24,7 +24,7 @@ class BuildDataTest(unittest.TestCase):
         # them, its facts, such as the main focus of its one resolved issue,
         # the charts' series and each search's address.
         self.assertEqual(build_data.build(
-            WORK_RAW, PERSON, SUMMARIES, VALUE_NAMES), DATA)
+            WORK_RAW, PERSON, SUMMARIES), DATA)
 
     def test_no_points_field(self):
         # A site with no story points field has no search for the estimated
@@ -65,7 +65,7 @@ class BuildDataTest(unittest.TestCase):
             with self.subTest(start):
                 person = {**PERSON, "start": start, "end": end}
                 weeks = build_data.build(
-                    {}, person, SUMMARIES, VALUE_NAMES)["weeks"]
+                    {}, person, SUMMARIES)["weeks"]
                 self.assertEqual((weeks, len(weeks)),
                                  (common.calendar_weeks(start, end), count))
                 self.assertEqual((weeks[0][0], weeks[-1][1]), (start, end))
@@ -150,44 +150,32 @@ class BuildDataTest(unittest.TestCase):
 
     def test_observations(self):
         # name: (the current manager feedback's going well, the other
-        # feedback's, the notes' points going well, the values, (value, point)
-        # of each going well, in order): a point under its first value, the
-        # company's order, those naming none last; the most recent first, the
-        # feedbacks, which have no date, first of all, the manager's before
-        # the other's.
+        # feedback's, the notes' points going well, (point, values) of each
+        # going well, in order): the most recent first, the feedbacks, which
+        # have no date, first of all, the manager's before the other's, each
+        # point with every value it names, in its order.
         def feedback(point, values):
             return {"point": point, "values": values}
 
         def note(day, point, values):
             return {"point": point, "values": values, "evidence": [{"date": day, "link": f"/{day}.md"}]}
-        cases = [("first value only", [], [feedback("a", ["Teamwork", "Ownership"])], [],
-                  ["Ownership", "Teamwork"], [("Teamwork", "a")]),
-                 ("the company's order", [], [feedback("a", ["Teamwork"])],
-                  [note("2026-08-01", "b", ["Ownership"])
-                   ], ["Ownership", "Teamwork"],
-                  [("Ownership", "b"), ("Teamwork", "a")]),
-                 ("no value last", [], [feedback("a", [])], [note("2026-08-01", "b", ["Teamwork"])],
-                  ["Ownership", "Teamwork"], [("Teamwork", "b"), (None, "a")]),
-                 ("most recent first, undated first of all", [],
-                  [feedback("a", ["Teamwork"])],
-                  [note("2026-09-01", "c", ["Teamwork"]),
-                   note("2026-08-15", "d", ["Teamwork"])], ["Teamwork"],
-                  [("Teamwork", "a"), ("Teamwork", "c"), ("Teamwork", "d")]),
-                 ("the manager's before the other's", [feedback("m", ["Teamwork"])], [feedback("a", ["Teamwork"])],
-                  [note("2026-08-01", "b", ["Teamwork"])], ["Teamwork"],
-                  [("Teamwork", "m"), ("Teamwork", "a"), ("Teamwork", "b")]),
-                 ("the manager's with no value last", [feedback("m", [])], [feedback("a", ["Ownership"])], [],
-                  ["Ownership", "Teamwork"], [("Ownership", "a"), (None, "m")])]
-        for name, managers, others, notes, values, expected in cases:
+        cases = [("every value it names", [], [feedback("a", ["Teamwork", "Ownership"])], [],
+                  [("a", ["Teamwork", "Ownership"])]),
+                 ("most recent first, undated first of all", [], [feedback("a", [])],
+                  [note("2026-08-15", "d", ["Teamwork"]),
+                   note("2026-09-01", "c", [])],
+                  [("a", []), ("c", []), ("d", ["Teamwork"])]),
+                 ("the manager's before the other's", [feedback("m", [])], [feedback("a", ["Teamwork"])],
+                  [note("2026-08-01", "b", ["Teamwork"])], [("m", []), ("a", ["Teamwork"]), ("b", ["Teamwork"])])]
+        for name, managers, others, notes, expected in cases:
             with self.subTest(name):
                 summaries = {"manager": {"going_well": managers, "to_improve": [], "context": []},
                              "other": {"going_well": others, "to_improve": [], "context": []},
                              "notes": {"going_well": notes, "to_improve": [], "context": []},
                              "slack": {"going_well": [], "to_improve": [], "context": []}}
-                groups = build_data.observations(
-                    summaries, values)["going_well"]
-                self.assertEqual([(group["value"], point["point"]) for group in groups for point in group["points"]],
-                                 expected)
+                points = build_data.observations(summaries)["going_well"]
+                self.assertEqual([(point["point"], point["values"])
+                                 for point in points], expected)
 
     def test_context(self):
         # name: (the current manager feedback's context points, the other
@@ -213,7 +201,7 @@ class BuildDataTest(unittest.TestCase):
                              "other": {"going_well": [], "to_improve": [], "context": others},
                              "notes": {"going_well": [], "to_improve": [], "context": notes},
                              "slack": {"going_well": [], "to_improve": [], "context": []}}
-                points = build_data.observations(summaries, [])["context"]
+                points = build_data.observations(summaries)["context"]
                 self.assertEqual([(point["point"], point["source"], point["date"],
                                    [item["date"] for item in point["evidence"]]) for point in points], expected)
 
@@ -225,9 +213,9 @@ class BuildDataTest(unittest.TestCase):
                     "context": ["c"]}
         empty = {"going_well": [], "to_improve": [], "context": []}
         observed = build_data.observations(
-            {"manager": feedback, "other": empty, "notes": empty, "slack": empty}, [])
-        points = [point for part in ("going_well", "to_improve") for group in observed[part] for point in group["points"]
-                  ] + observed["context"]
+            {"manager": feedback, "other": empty, "notes": empty, "slack": empty})
+        points = [point for part in (
+            "going_well", "to_improve", "context") for point in observed[part]]
         self.assertEqual([(point["id"], point["point"], point["source"], point["date"], point["evidence"])
                           for point in points],
                          [("G1", "g", "manager", None, []), ("I1", "i", "manager", None, []),

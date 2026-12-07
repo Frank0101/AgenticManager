@@ -76,8 +76,8 @@ LIST_FIELDS = {"links"}
 # every company value it clearly shows, and one to improve every value it
 # calls for, up to MAX_VALUES, the most first, or none when none fits: one
 # value per point would let the most common one, such as delivery, hide the
-# others. The writing step can then speak to each value from what was
-# gathered; a context point is neither, so it names none.
+# others. The points keep their values for a section on the values to
+# come; a context point is neither, so it names none.
 SUMMARY_PARTS = {"going_well": "what is going well or exceeding",
                  "to_improve": "what are improvement or stretch areas, including what they should achieve next",
                  "context": "facts the review must take into account, such as a long absence, a change of "
@@ -197,28 +197,16 @@ HEADINGS = {"created": "Issues created", "resolved": "Issues resolved", "resolve
 PAGES_HEADING = "Pages created"
 # The Observations section: under its heading, OBSERVATIONS_SUBTITLE, the
 # script's, so not marked as the agent's, then each part, by its heading, in
-# order, its points folded under the agent's summaries.
-# A valued part groups each point under the first company value it names, the
-# one it shows most, so it shows once, the second value it names beside it,
-# the values with the most points first, those naming none under NO_VALUE,
-# last, as it is no value: a fold for each value summarised, one under the
-# ALSO heading for the points under no value, then the points no summary
-# covers, grouped by value; context names no value, so its points are one
-# fold, not grouped. Each point's source, by the summary file it comes from, as the
-# report names it; and what a reading's reference names, by its source,
-# beside the day it was seen on, or a page, which has no day, by its title.
+# order, its points, the most recent first, folded under the agent's recap
+# of them. The recap and the table leave the company values out, though the
+# points keep them, for a section on the values to come. Each point's
+# source, by the summary file it comes from, as the report names it; and
+# what a reading's reference names, by its source, beside the day it was
+# seen on, or a page, which has no day, by its title.
 OBSERVATION_HEADINGS = {"going_well": "Going well",
                         "to_improve": "To improve", "context": "Context"}
 OBSERVATIONS_SUBTITLE = ("*What the current manager feedback, the period's other feedback, the manager's notes and "
-                         "Slack show, by company value.*")
-NO_VALUE = "No value"
-# The heading over the summary of the points under no value, after the
-# values' summaries.
-ALSO = "Also"
-# What the fold under a valued part's summaries holds: the points no summary
-# covers, those of a value left unsaid and, with no ALSO summary, those under no
-# value, so every point is still one fold away.
-OTHER_POINTS = ("other point", "other points")
+                         "Slack show.*")
 OBSERVATION_SOURCES = {"manager": "Manager feedback", "other": "Other feedback",
                        "notes": "Manager's notes", "slack": "Slack"}
 REFERENCE_NAMES = {"notes": "Journal", "slack": "Slack"}
@@ -256,12 +244,8 @@ STEP_CHANGES = {"improved": "Improved", "still_to_improve": "Still to improve", 
 STEP_CHANGE_PARTS = {"going_well": ("held", "worsened"), "to_improve": ("improved", "still_to_improve", "worsened"),
                      "context": ("context_change",), None: ("new_context",)}
 STEP_CHANGE_ROW = ("previous_point", "change", "evidence")
-# The agent's summaries of the observations: in going well and to improve,
-# one for each company value it judges worth saying, by the value's name,
-# and a line on the points under no value that matter, or null; in context,
-# a text. The report shows each value's in the table's order, the script's.
-OBSERVATIONS_SHAPE = ('{"going_well": {"values": {"<company value>": "...", ...}, "also": "..." or null}, '
-                      '"to_improve": {"values": {...}, "also": null}, "context": "..."}')
+# The agent's recap of each part of the observations, a text.
+OBSERVATIONS_SHAPE = '{"going_well": "...", "to_improve": "...", "context": "..."}'
 STEP_CHANGE_SHAPE = ('{"summary": "...", "rows": [{"previous_point": "P-I1", "change": "improved", '
                      '"evidence": ["I2", ...]}, ...]}')
 NOT_RAISED = "Not raised again in the period"
@@ -304,9 +288,8 @@ WORK_KINDS = {"issue": "Jira", "epic": "Jira epic",
 # How the evidence table names a Notion page's link, which has no key.
 NOTION_KEY = "Notion page"
 # What the agents read, each made from data.json, and what they write: one
-# summarises the observations, a few sentences for each company value worth
-# saying in going well and to improve and a paragraph of context, another
-# writes the step change, the others the work and its impact. Each text is
+# recaps the observations, going well, to improve and the context, another
+# writes the step change, the last the work and its impact. Each text is
 # about WORDS words, by what it is, fewer when there is little
 # to say. An agent writes up to any
 # number it is told and a little over a target, so it is told the target
@@ -318,9 +301,9 @@ WORK_IMPACT_BRIEF = "work_impact_brief.json"
 OBSERVATIONS_CONTENT = "observations_content.json"
 STEP_CHANGE_CONTENT = "step_change_content.json"
 WORK_IMPACT_CONTENT = "work_impact_content.json"
-WORDS = {"value": 75, "context": 150, "step_change": 150,
-                      "work_impact": 100, "work_impact_line": 30, "earlier_work": 30}
-MAX_WORDS = {"value": 100, "context": 200, "step_change": 200,
+WORDS = {"recap": 450, "context": 150, "step_change": 150,
+         "work_impact": 100, "work_impact_line": 30, "earlier_work": 30}
+MAX_WORDS = {"recap": 600, "context": 200, "step_change": 200,
              "work_impact": 130, "work_impact_line": 40, "earlier_work": 40}
 # The chart of the resolved issues by epic, beside the main focus.
 EPICS_CHART = "jira_epics.svg"
@@ -339,7 +322,7 @@ def expected_files(prep):
     them, the period's other feedback, the previous feedback, the person's
     self-reflection, the manager's notes on
     them, what their Slack messages show, the report's data, the brief of
-    its observations and the agent's summaries of them, the brief of the
+    its observations and the agent's recaps of them, the brief of the
     step change and the agent's step change, the brief of the work and its
     impact and the agent's account of it, the _raw folder of what each
     source gave, and the report with its _charts folder."""
@@ -834,64 +817,29 @@ def agent_files():
 
 
 def observations_content_problems(observations_content, data):
-    """Why `observations_content` isn't the agent's summaries of data.json's
-    observations, in `data`, empty when it is, as OBSERVATIONS_SHAPE: in a valued part,
-    `values`, each the name of a company value its table groups points
-    under, at least one when it groups any, and `also`, a text only when its
-    table holds points under no value, else null, each text not blank, of at
-    most its MAX_WORDS words, naming no id; context a text of at
-    most its words, empty exactly when its table holds no point."""
-    what, observations = OBSERVATIONS_CONTENT, data["observations"]
+    """Why `observations_content` isn't the agent's recap of data.json's
+    observations, in `data`, empty when it is, as OBSERVATIONS_SHAPE: for
+    each part a text of at most its MAX_WORDS words, naming no id, empty
+    exactly when its table holds no point."""
+    what = OBSERVATIONS_CONTENT
     if not (isinstance(observations_content, dict) and sorted(observations_content) == sorted(OBSERVATION_HEADINGS)
-            and all(_is_value_summaries(observations_content[part]) for part in VALUED_PARTS)
-            and isinstance(observations_content["context"], str)):
+            and all(isinstance(text, str) for text in observations_content.values())):
         return [f"{what} must be {OBSERVATIONS_SHAPE}"]
     problems = []
-    for part in VALUED_PARTS:
-        groups = observations[part]
-        named = [group["value"] for group in groups if group["value"]]
-        values, also = observations_content[part]["values"], observations_content[part]["also"]
-        if unknown := [value for value in values if value not in named]:
-            problems.append(f"{what}'s {part} summarises {', '.join(unknown)}, which its table groups no point under: "
-                            f"summarise only some of {', '.join(named) or 'none'}")
-        elif named and not values:
+    for part in OBSERVATION_HEADINGS:
+        field, text = f"{what}'s {part}", observations_content[part]
+        points = data["observations"][part]
+        if points and not text.strip():
+            problems.append(f"{field} is empty: recap its table's points")
+        elif not points and text.strip():
             problems.append(
-                f"{what}'s {part} summarises no value: summarise each of {', '.join(named)} worth saying")
-        texts = [(f"{what}'s {part} {value}", text)
-                 for value, text in values.items()]
-        if also is not None:
-            if all(group["value"] for group in groups):
-                problems.append(
-                    f"{what}'s {part} also must be null, as its table holds no point under no value")
-            else:
-                texts.append((f"{what}'s {part} also", also))
-        for field, text in texts:
-            if not text.strip():
-                problems.append(
-                    f"{field} is empty: say what its points show, or leave it out")
-            elif problem := _length_problem(field, text, "value"):
-                problems.append(problem)
-            elif ids := POINT_ID_TEXT.findall(text):
-                problems.append(
-                    f"{field} names {', '.join(ids)}: say what the points show in words")
-    text, points = observations_content["context"], observations["context"]
-    if points and not text.strip():
-        problems.append(
-            f"{what}'s context is empty: summarise its table's points")
-    elif not points and text.strip():
-        problems.append(
-            f"{what}'s context must be empty, as its table holds no point")
-    elif problem := _length_problem(f"{what}'s context", text, "context"):
-        problems.append(problem)
+                f"{field} must be empty, as its table holds no point")
+        elif problem := _length_problem(field, text, "context" if part == "context" else "recap"):
+            problems.append(problem)
+        elif ids := POINT_ID_TEXT.findall(text):
+            problems.append(
+                f"{field} names {', '.join(ids)}: say what the points show in words")
     return problems
-
-
-def _is_value_summaries(value):
-    """Whether `value` is a valued part's summaries as OBSERVATIONS_SHAPE
-    says: {values: {name: text}, also: text or null}."""
-    return (isinstance(value, dict) and sorted(value) == ["also", "values"] and isinstance(value["values"], dict)
-            and all(isinstance(text, str) for text in value["values"].values())
-            and (value["also"] is None or isinstance(value["also"], str)))
 
 
 def step_change_content_problems(step_change, data):
@@ -1155,16 +1103,7 @@ def _length_problem(what, text, part):
 def period_points(observations):
     """{id: (part, point)}: every point of the period in `observations`,
     data.json's, by its id, in the tables' order."""
-    return {point["id"]: (part, point) for part in OBSERVATION_HEADINGS
-            for point in observation_points(observations, part)}
-
-
-def observation_points(observations, part):
-    """The points of `part` in `observations`, data.json's, in its table's
-    order: a valued part's group by group."""
-    if part not in VALUED_PARTS:
-        return observations[part]
-    return [point for group in observations[part] for point in group["points"]]
+    return {point["id"]: (part, point) for part in OBSERVATION_HEADINGS for point in observations[part]}
 
 
 def feedback_points(feedback):

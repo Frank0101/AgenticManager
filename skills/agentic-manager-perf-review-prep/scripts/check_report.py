@@ -1,17 +1,16 @@
-"""Checks a prep's report against data.json: that it shows the person's work and its impact, work_impact_content.json's, each initiative with its evidence as data.json holds it, the most recent first, and the earlier work, with the points it cites, then every GitHub and Jira figure, each main focus, the charts' series and the Notion pages created as the items give them, the observations' points, going well, to improve and context, as the summaries give them, each folded under observations_content.json's summary of its value, the rest folded last, then the step change, step_change_content.json's, as it reads against the previous feedback and the period's points.
+"""Checks a prep's report against data.json: that it shows the person's work and its impact, work_impact_content.json's, each initiative with its evidence as data.json holds it, the most recent first, and the earlier work, with the points it cites, then every GitHub and Jira figure, each main focus, the charts' series and the Notion pages created as the items give them, the observations' points, going well, to improve and context, as the summaries give them, each part's folded under observations_content.json's recap of it, then the step change, step_change_content.json's, as it reads against the previous feedback and the period's points.
 
 It reads each figure back from the report and works it out again from the
 items, apart from data.json's facts and from make_report.py, with which it
 shares only the report's constants and how a figure is written, in common.py:
 so a bug in the model or in the report can't pass by agreeing with itself.
 """
-from collections import Counter
 from datetime import date, timedelta
 import html
 import re
 
-from common import (ALSO, CITED_FEEDBACKS, OTHER_POINTS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, NOTION_KEY, BINS_PER_DECADE, CHART_IMAGE, CHARTS_DIR, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, GITHUB_CELLS, JIRA_CELLS, MAX_GROUPS, NO_VALUE,
-                    PAGES_HEADING, PREVIOUS_ID, SELF_ID, NOT_RAISED, STEP_CHANGE_CONTENT, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, SUMMARY_PARTS, VALUED_PARTS, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, average_text, details_text, link_href, period_points, point_id, reference_text, project_of, repo_code, repos_text, size_text, types_text,
+from common import (CITED_FEEDBACKS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, NOTION_KEY, BINS_PER_DECADE, CHART_IMAGE, CHARTS_DIR, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, GITHUB_CELLS, JIRA_CELLS, MAX_GROUPS,
+                    PAGES_HEADING, PREVIOUS_ID, SELF_ID, NOT_RAISED, STEP_CHANGE_CONTENT, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, SUMMARY_PARTS, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, average_text, details_text, link_href, period_points, point_id, reference_text, project_of, repo_code, repos_text, size_text, types_text,
                     week_text)
 
 # The report's sections, in order, each where its heading starts it, the
@@ -21,8 +20,7 @@ SECTION_HEADINGS = (WORK_IMPACT_HEADING, "Observations", STEP_CHANGE_HEADING,
                     "GitHub", "Jira", "Notion")
 SECTION = re.compile(
     rf"\n## ({'|'.join(map(re.escape, SECTION_HEADINGS))})({re.escape(ai_marked(''))})?\n")
-# The start of a row of a table grouped as the Notion pages and the Observations
-# points are: its group's cell, on the group's first row only, with how many
+# The start of a row of a table grouped as the Notion pages are: its group's cell, on the group's first row only, with how many
 # rows it spans and the group's name.
 GROUP_CELL = r'<tr valign="top">(?:<td rowspan="(\d+)">([^<]*)</td>)?'
 # A fold, what comes before it in its part, what it says and the table it
@@ -38,20 +36,12 @@ INITIATIVE = re.compile(
 PAGES_COUNT = re.compile(rf"^### {re.escape(PAGES_HEADING)} \((\d+)\)", re.M)
 PAGE_ROW = re.compile(GROUP_CELL + r'<td><a href="([^"]+)">([^<]*)</a></td>'
                       r'<td>([^<]*)</td></tr>')
-# An Observations part: its heading and what follows it, up
-# to the next part; a valued point's row, in the points no summary covers:
-# its value's cell, then the second value it names, its text, its source
-# and its reference; and, under a value's summary, the same without
-# the value's cell.
+# An Observations part: its heading and what follows it, up to the next part.
 OBSERVATION_PART = re.compile(
     r"^### ([^\n<]+?)(?: <sup[^\n]*)?\n((?:(?!^### ).)*)", re.M | re.S)
-_VALUE_CELLS = r'<td>([^<]*)</td><td>([^<]*)</td><td>([^<]*)</td><td>(.*?)</td></tr>'
-OBSERVATION_ROW = re.compile(GROUP_CELL + _VALUE_CELLS)
-VALUE_ROW = re.compile(r'<tr valign="top">' + _VALUE_CELLS)
-# A row of three cells: a point or an item alone, not grouped and naming no
-# second value, a context point's, one under no value's, or an initiative's
-# evidence: its text or title, its source or kind and its references or link;
-# or a step change row: its baseline point, its kind and its evidence.
+# A row of three cells: an observation's or an initiative's evidence: its
+# text or title, its source or kind and its references or link; or a step
+# change row: its baseline point, its kind and its evidence.
 PLAIN_ROW = re.compile(
     r'<tr valign="top"><td>([^<]*)</td><td>([^<]*)</td><td>(.*?)</td></tr>')
 # A point a step change row's evidence cites, one to a line: its text, then
@@ -77,16 +67,16 @@ FIGURE = re.compile(
 CHART = re.compile(rf"<td>{CHART_IMAGE.pattern}</td>")
 
 
-def report_problems(report, data, summaries, values, folder, observations_content, step_change_content,
+def report_problems(report, data, summaries, folder, observations_content, step_change_content,
                     work_impact_content):
     """Why `report`, the report's text, doesn't show `data`, data.json, and
     `summaries`, the current manager feedback, the other feedback, the previous
     feedback, the notes' summary and Slack's, by SUMMARY_FILES' names,
-    with `values`, the company's, empty when it does:
+    empty when it does:
     each count, total, average and median, each
     breakdown and each link to its search, each main focus, the series the
     charts draw, the Notion pages created and the observations' points, a note's
-    link relative to `folder`, the report's, each table under its summary in
+    link relative to `folder`, the report's, each table under its recap in
     `observations_content`, observations_content.json, the step change, `step_change_content`,
     step_change_content.json, and first the work and its impact, `work_impact_content`,
     work_impact_content.json, in the period and earlier."""
@@ -107,7 +97,7 @@ def report_problems(report, data, summaries, values, folder, observations_conten
         problems.append(f"the report's Observations must start with its subtitle, {OBSERVATIONS_SUBTITLE}: run "
                         "finish_report.py again")
     observed, cited = _observations_problems(
-        observations_text, summaries, values, folder, observations_content)
+        observations_text, summaries, folder, observations_content)
     if observed:
         return problems + observed
     # The previous feedback worked out again from its summary, None with no points.
@@ -408,132 +398,73 @@ def _notion_problems(text, notion, period):
     return problems
 
 
+def _grouped_rows(pattern, text):
+    """The rows of a grouped table in `text`, as `pattern`, starting with
+    GROUP_CELL, reads them: each its group's name, carried down from the row
+    that names it, then its other cells; and each group as (name, the rows
+    it spans)."""
+    rows, spans, group = [], [], None
+    for span, named, *cells in pattern.findall(text):
+        if named:
+            group = html.unescape(named)
+            spans.append((group, int(span)))
+        rows.append((group, *cells))
+    return rows, spans
+
+
+def _spans(rows):
+    """Each group of `rows`, named by their first item, as (name, how many
+    rows it holds), in the order they come."""
+    return [(name, sum(1 for row in rows if row[0] == name)) for name in dict.fromkeys(row[0] for row in rows)]
+
+
 # Observations.
 
-def _observations_problems(text, summaries, values, folder, observations_content):
-    """(problems, cited): why `text`, the report's Observations section, doesn't show the points of
-    `summaries`' current manager feedback, other feedback, notes and Slack going well and to improve, each part's table by the first of
-    `values` each names, the second it names beside it, those with the most points first, in their order
-    when as many, those naming none last, then those of context, not
-    grouped, each part's the most recent first, by its latest dated
-    evidence's, undated first, and its evidence too, those of a
-    day in the order given, a note's link relative to `folder`, the
-    report's, each table folded under its summary in `observations_content`, empty when
-    it does; and each period point by its id, (text, source, links, period),
-    as a step change row cites it."""
+def _observations_problems(text, summaries, folder, observations_content):
+    """(problems, cited): why `text`, the report's Observations section,
+    doesn't show the points of `summaries`' current manager feedback, other
+    feedback, notes and Slack, going well, to improve and context, each
+    part's the most recent first, by its latest dated evidence's, undated
+    first, and its evidence too, those of a day in the order given, a note's
+    link relative to `folder`, the report's, each table folded under its
+    recap in `observations_content`, empty when it does; and each period
+    point by its id, (text, source, links, period), as a step change row
+    cites it."""
     def rows(part):
-        found = [(None, value(point), text_of(point), also(point), source, [], "–")
+        found = [(None, text_of(point), source, [], "–")
                  for source in ("manager", "other") for point in summaries[source][part]]
         for source in ("notes", "slack"):
             for point in summaries[source][part]:
                 days = sorted(point["evidence"], key=newest, reverse=True)
-                found.append((max((item["date"] for item in days if item["date"]), default=None), value(point),
-                              point["point"], also(point), source,
-                              [(link_href(item["link"], folder), reference_text(
-                                  source, item)) for item in days],
-                              ""))
-        ordered = sorted(found, key=lambda row: newest(
-            {"date": row[0]}), reverse=True)
-        if part not in VALUED_PARTS:
-            return [(point, OBSERVATION_SOURCES[source], links, period)
-                    for _, _, point, _, source, links, period in ordered]
-        counts = Counter(row[1] for row in ordered)
-        ranked = sorted(
-            (name for name in values if counts[name]), key=lambda name: -counts[name])
-        return [(name, point, second, OBSERVATION_SOURCES[source], links, period)
-                for name in [*ranked, NO_VALUE] for _, group, point, second, source, links, period in ordered
-                if group == name]
+                found.append((max((item["date"] for item in days if item["date"]), default=None), point["point"],
+                              source, [(link_href(item["link"], folder), reference_text(source, item))
+                                       for item in days], ""))
+        return [(point, OBSERVATION_SOURCES[source], links, period) for _, point, source, links, period
+                in sorted(found, key=lambda row: newest({"date": row[0]}), reverse=True)]
 
     def newest(item):
         return "~" if item["date"] is None else item["date"]
 
-    # A feedback's context point is a sentence alone, and names no value.
+    # A feedback's context point is a sentence alone.
     def text_of(point):
         return point if isinstance(point, str) else point["point"]
-
-    def named(point):
-        return point.get("values", []) if isinstance(point, dict) else []
-
-    def value(point):
-        return named(point)[0] if named(point) else NO_VALUE
-
-    def also(point):
-        return named(point)[1] if len(named(point)) > 1 else ""
     parts = dict(OBSERVATION_PART.findall(text))
-    # Each period point by its id, (text, source, links, period), as a
-    # step change row cites it.
     cited = {}
     for part, heading in OBSERVATION_HEADINGS.items():
         expected = rows(part)
-        cited |= {point_id(part, number): (row[1], *row[3:]) if part in VALUED_PARTS else row
-                  for number, row in enumerate(expected, 1)}
-        table = parts.get(heading)
-        blocks = _observation_blocks(
-            part, expected, observations_content[part])
-        shown = _shown_blocks(table) if table is not None else None
-        if shown is None or [block[1:] for block in shown] != [block[1:] for block in blocks]:
+        cited |= {point_id(part, number): row for number,
+                  row in enumerate(expected, 1)}
+        section = parts.get(heading)
+        folds = FOLD.findall(section or "")
+        shown = [(details_text(len(expected)), expected)] if expected else []
+        if section is None or section.rsplit("</details>", 1)[-1].strip() not in ("", "---") or [
+                (fold, [(html.unescape(point), source, *_reference(reference))
+                        for point, source, reference in PLAIN_ROW.findall(table)])
+                for _, fold, table in folds] != shown:
             return [f"the report's {heading} points don't show the summaries': run finish_report.py again"], cited
-        if [block[0] for block in shown] != [block[0] for block in blocks]:
-            return [f"the report's {heading} summary isn't observations_content.json's: run finish_report.py again"], cited
+        if expected and folds[0][0].strip() != observations_content[part].strip():
+            return [f"the report's {heading} recap isn't observations_content.json's: run finish_report.py again"], cited
     return [], cited
-
-
-def _observation_blocks(part, rows, summaries):
-    """Each block of `part` as the report should show it, (text, fold, rows):
-    its summary, what its fold says and its rows, each as _shown_blocks() reads
-    it, from `rows`, the part's table worked out here, and `summaries`,
-    observations_content.json's for it. Context is one block; a valued part
-    a block for each value it summarises, in the rows' order, its name a
-    heading over its summary, then, under ALSO, its summary, if any, over
-    the points under no value, then the points no summary covers, under
-    OTHER_POINTS, grouped by value."""
-    if not rows:
-        return []
-    if part not in VALUED_PARTS:
-        return [(summaries.strip(), details_text(len(rows)), rows)]
-    values, also = summaries["values"], summaries["also"]
-    blocks = []
-    for name in dict.fromkeys(row[0] for row in rows):
-        if name in values:
-            own = [row[1:] for row in rows if row[0] == name]
-            blocks.append(
-                (f"#### {html.escape(name)}\n\n{values[name].strip()}", details_text(len(own)), own))
-    unvalued = [(row[1], *row[3:]) for row in rows if row[0] == NO_VALUE]
-    if also is not None:
-        blocks.append((f"#### {ALSO}\n\n{also.strip()}",
-                      details_text(len(unvalued)), unvalued))
-    rest = [row for row in rows if row[0] not in values and not (
-        row[0] == NO_VALUE and also is not None)]
-    if rest:
-        blocks.append(
-            ("", details_text(len(rest), OTHER_POINTS), (rest, _spans(rest))))
-    return blocks
-
-
-def _shown_blocks(table):
-    """Each block of an Observations part, `table`, as the report shows it,
-    (text, fold, rows): what comes before its fold, what the fold says and
-    its rows, each its cells, a reference read by _reference(), as many as
-    its table's headings say: grouped by value, as (rows, spans), the second
-    value each names, or neither; None when anything but the
-    divider before the next part follows the last fold."""
-    if table.rsplit("</details>", 1)[-1].strip() not in ("", "---"):
-        return None
-    blocks = []
-    for text, fold, rows in FOLD.findall(table):
-        columns = rows.split("</tr>", 1)[0].count("<th")
-        if columns == 5:
-            found, spans = _grouped_rows(OBSERVATION_ROW, rows)
-            shown = ([(group, html.unescape(point), html.unescape(second), source, *_reference(reference))
-                      for group, second, point, source, reference in found], spans)
-        elif columns == 4:
-            shown = [(html.unescape(point), html.unescape(second), source, *_reference(reference))
-                     for second, point, source, reference in VALUE_ROW.findall(rows)]
-        else:
-            shown = [(html.unescape(point), source, *_reference(reference))
-                     for point, source, reference in PLAIN_ROW.findall(rows)]
-        blocks.append((text.strip(), fold, shown))
-    return blocks
 
 
 def _step_change_section_problems(section, previous, cited, step_change_content):
@@ -612,26 +543,6 @@ def _reference(reference):
 
 
 # Shared.
-
-def _grouped_rows(pattern, text):
-    """The rows of a grouped table in `text`, as `pattern`, starting with
-    GROUP_CELL, reads them: each its group's name, carried down from the row
-    that names it, then its other cells; and each group as (name, the rows
-    it spans)."""
-    rows, spans, group = [], [], None
-    for span, named, *cells in pattern.findall(text):
-        if named:
-            group = html.unescape(named)
-            spans.append((group, int(span)))
-        rows.append((group, *cells))
-    return rows, spans
-
-
-def _spans(rows):
-    """Each group of `rows`, named by their first item, as (name, how many
-    rows it holds), in the order they come."""
-    return [(name, sum(1 for row in rows if row[0] == name)) for name in dict.fromkeys(row[0] for row in rows)]
-
 
 def _cells_problems(text, source, cells, expected, facts):
     """Why `text`, a source's section, doesn't show its table of `cells`, each

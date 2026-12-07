@@ -16,7 +16,7 @@ import check_report  # noqa: E402
 import common  # noqa: E402
 import make_report  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import NO_EARLIER_WORK_IMPACT, POINT_WORK_IMPACT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, CONTEXT_STEP_CHANGE, CONTEXT_DATA, CONTEXT_SUMMARIES, DATA, DATA_BY_PROJECT, DATA_NO_EPIC_FIRST, PERSON, REPORT_FOLDER, SUMMARIES, VALUE_NAMES  # noqa: E402
+from prep_fixture import NO_EARLIER_WORK_IMPACT, POINT_WORK_IMPACT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, CONTEXT_STEP_CHANGE, CONTEXT_DATA, CONTEXT_SUMMARIES, DATA, DATA_BY_PROJECT, DATA_NO_EPIC_FIRST, PERSON, REPORT_FOLDER, SUMMARIES  # noqa: E402
 
 
 class CheckReportTest(unittest.TestCase):
@@ -40,16 +40,12 @@ class CheckReportTest(unittest.TestCase):
                 return head + "## Observations" + tail.replace(old, new, 1)
             return edit
         slack, notes = (
-            point["point"] for point in DATA["observations"]["going_well"][0]["points"])
+            point["point"] for point in DATA["observations"]["going_well"][2:4])
         page, piece = (point["point"]
                        for point in DATA["observations"]["context"][:2])
         cases = [("as written", None, None),
                  ("two points swapped, the older first",
                   swapped(slack, notes), "Going well points"),
-                 ("a point moved under another value",
-                  swapped("<td>Ownership</td><td>Presented the migration to the wider team</td>",
-                          "<td></td><td>Agreed to own the billing migration and has kept to its plan</td>"),
-                  "Going well points"),
                  ("the undated page's context point after a dated one",
                   swapped(page, piece), "Context points"),
                  ("a page count changed", ("### Pages created (1)",
@@ -80,12 +76,12 @@ class CheckReportTest(unittest.TestCase):
                                                  'href="https://www.notion.so/other">Notion page</a>'),
                   "Work and impact evidence"),
                  ("no Observations subtitle", ("*What the current manager feedback, the period's other feedback, the "
-                                               "manager's notes and Slack show, by company value.*\n\n", ""),
+                                               "manager's notes and Slack show.*\n\n", ""),
                   "Observations must start with its subtitle"),
-                 ("the Observations subtitle changed", ("Slack show, by company value", "Slack show"),
+                 ("the Observations subtitle changed", ("and Slack show.*", "and Slack show, by value.*"),
                   "Observations must start with its subtitle"),
-                 ("a point count changed", ("Details (2 points)",
-                  "Details (3 points)"), "Going well points"),
+                 ("a point count changed", ("Details (4 points)",
+                  "Details (5 points)"), "Going well points"),
                  ("a manager feedback point's source changed", ("<td>Manager feedback</td>", "<td>Other feedback</td>"),
                   "Going well points"),
                  ("a manager feedback point dropped", ("Has led the billing migration well since May", "Has led it well"),
@@ -94,15 +90,15 @@ class CheckReportTest(unittest.TestCase):
                                                             "Presented the plan"), "Going well points"),
                  ("a point's source changed",
                   (">Slack<", ">Other feedback<"), "Going well points"),
-                 ("a reference changed", ("<td></td><td>Agreed to own the billing migration and has kept to its plan</td>"
-                                          "<td>Other feedback</td><td>–</td>",
-                                          "<td></td><td>Agreed to own the billing migration and has kept to its plan</td>"
-                                          "<td>Other feedback</td><td>Q2</td>"),
+                 ("a reference changed", in_observations("<td>Agreed to own the billing migration and has kept to its "
+                                                         "plan</td><td>Other feedback</td><td>–</td>",
+                                                         "<td>Agreed to own the billing migration and has kept to its "
+                                                         "plan</td><td>Other feedback</td><td>Q2</td>"),
                   "Going well points"),
                  ("an evidence's day changed", (">Journal 20 Aug</a>",
                   ">Journal 21 Aug</a>"), "To improve points"),
-                 ("a summary changed", ("Jane explains outages",
-                  "Jane fixes outages"), "Going well summary"),
+                 ("a recap changed", ("explains outages",
+                  "fixes outages"), "Going well recap"),
                  ("a context point's text changed", ("Moved to the payments team",
                   "Moved to the billing team"), "Context points"),
                  ("a context point's source changed", ('<td>Slack</td><td><a href="https://acme.slack.com/archives/C2',
@@ -111,8 +107,8 @@ class CheckReportTest(unittest.TestCase):
                   (">Page Jane</a>", ">Page Sam</a>"), "Context points"),
                  ("a context point dropped", ('<tr valign="top"><td>Is preparing a promotion case with the manager'
                                               '</td><td>Other feedback</td><td>–</td></tr>\n', ""), "Context points"),
-                 ("the context summary changed", ("Jane moved to the payments team",
-                  "Jane moved to the data team"), "Context summary"),
+                 ("the context recap changed", ("Jane moved to the payments team",
+                  "Jane moved to the data team"), "Context recap"),
                  ("an other feedback point's source changed",
                   ("Could raise risks earlier in planning</td><td>Other feedback</td>",
                    "Could raise risks earlier in planning</td><td>Slack</td>"), "To improve points"),
@@ -134,8 +130,6 @@ class CheckReportTest(unittest.TestCase):
                   "step change summary"),
                  ("no Step change section", ("## Step change",
                   "## Shift"), "its Step change one"),
-                 ("a value's span changed", ('rowspan="1">No value',
-                  'rowspan="2">No value'), "Going well points"),
                  ("a count changed", ('">1</a> (1 Task)',
                   '">2</a> (1 Task)'), "cell for created"),
                  ("a breakdown changed", ("(1 Task)", "(1 Bug)"), "cell for created"),
@@ -164,7 +158,7 @@ class CheckReportTest(unittest.TestCase):
                 text = change(report) if callable(change) else report.replace(
                     change[0], change[1], 1) if change else report
                 problems = " ".join(
-                    check_report.report_problems(text, DATA, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT))
+                    check_report.report_problems(text, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT))
                 if expected is None:
                     self.assertEqual(problems, "")
                 else:
@@ -187,14 +181,14 @@ class CheckReportTest(unittest.TestCase):
                 text = report.replace(
                     change[0], change[1], 1) if change else report
                 problems = " ".join(check_report.report_problems(
-                    text, DATA, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
+                    text, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
                     WORK_IMPACT_CONTENT))
                 if expected is None:
                     self.assertEqual(problems, "")
                 else:
                     self.assertIn(expected, problems)
         self.assertIn("Earlier work", " ".join(check_report.report_problems(
-            report, DATA, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
+            report, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
             NO_EARLIER_WORK_IMPACT)))
 
     def test_an_epic_the_person_also_reported(self):
@@ -213,7 +207,7 @@ class CheckReportTest(unittest.TestCase):
         # The Jira figures aren't recounted for the added issue: only the
         # work and its impact is checked here.
         self.assertEqual([problem for problem in check_report.report_problems(
-            report, data, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
+            report, data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
             WORK_IMPACT_CONTENT) if "Work and impact" in problem], [])
 
     def test_model_problems(self):
@@ -247,7 +241,7 @@ class CheckReportTest(unittest.TestCase):
                 data = copy.deepcopy(DATA)
                 change(data[source])
                 self.assertIn(expected, " ".join(check_report.report_problems(
-                    make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), data, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT)))
+                    make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT)))
 
     def test_observations_same_day(self):
         # Evidence of the same day keeps the order the summary gives it, in
@@ -259,9 +253,9 @@ class CheckReportTest(unittest.TestCase):
             *SUMMARIES["notes"]["to_improve"][0]["evidence"][1:]]}]}
         summaries = {**SUMMARIES, "notes": notes}
         data = {
-            **DATA, "observations": build_data.observations(summaries, VALUE_NAMES)}
+            **DATA, "observations": build_data.observations(summaries)}
         self.assertEqual(check_report.report_problems(
-            make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), data, summaries, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), [])
+            make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), data, summaries, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), [])
 
     def test_step_change(self):
         # name: (data.json's previous feedback, step_change_content.json,
@@ -274,9 +268,9 @@ class CheckReportTest(unittest.TestCase):
         empty = {"going_well": [], "to_improve": [], "context": []}
         no_previous = {**SUMMARIES, "previous": empty}
         step = STEP_CHANGE_CONTENT
-        two_rows = {**step, "rows": [{"previous_point": "P-I1", "change": "improved", "evidence": ["G2"]},
+        two_rows = {**step, "rows": [{"previous_point": "P-I1", "change": "improved", "evidence": ["G4"]},
                                      {"previous_point": "P-I1",
-                                         "change": "still_to_improve", "evidence": ["I1"]},
+                                         "change": "still_to_improve", "evidence": ["I2"]},
                                      *step["rows"][:3]]}
         na = "N/A: no previous feedback to compare with"
         cases = [("no previous feedback", None, None, no_previous, lambda report: report, None),
@@ -305,7 +299,7 @@ class CheckReportTest(unittest.TestCase):
                 report = make_report.render(
                     PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, work)
                 problems = " ".join(check_report.report_problems(
-                    edit(report), data, summaries, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, work))
+                    edit(report), data, summaries, REPORT_FOLDER, OBSERVATIONS_CONTENT, step_change, work))
                 if expected is None:
                     self.assertEqual(problems, "")
                 else:
@@ -324,9 +318,9 @@ class CheckReportTest(unittest.TestCase):
                     PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, POINT_WORK_IMPACT)
                 self.assertIn(entry, report)
                 self.assertEqual(check_report.report_problems(
-                    report, data, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, POINT_WORK_IMPACT), [])
+                    report, data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, POINT_WORK_IMPACT), [])
                 self.assertIn("main focus", " ".join(check_report.report_problems(
-                    report.replace(entry, entry.replace("(", "(7"), 1), data, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, POINT_WORK_IMPACT)))
+                    report.replace(entry, entry.replace("(", "(7"), 1), data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, POINT_WORK_IMPACT)))
 
 
 if __name__ == "__main__":

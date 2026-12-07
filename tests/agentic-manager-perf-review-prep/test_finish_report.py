@@ -39,10 +39,9 @@ class FinishReportTest(unittest.TestCase):
                   ["step_change_content.json is missing: write it, as the step-change task says"]),
                  ("the work and its impact breaking a rule",
                   {"work_impact_content": {"initiatives": [], "earlier": []}}, "with at least one initiative"),
-                 ("a summary breaking a rule",
-                  {"observations_content": {**OBSERVATIONS_CONTENT,
-                                            "going_well": {"values": {}, "also": None}}},
-                  "going_well summarises no value"),
+                 ("a recap breaking a rule",
+                  {"observations_content": {**OBSERVATIONS_CONTENT, "going_well": ""}},
+                  "going_well is empty"),
                  ("the step change breaking a rule", {"step_change_content": {**STEP_CHANGE_CONTENT, "rows": []}},
                   "step_change_content.json has no row for P-I1, P-I2")]
         for name, written, expected in cases:

@@ -30,15 +30,15 @@ class SetStepChangeTest(unittest.TestCase):
                  ("as written", {}, STEP_CHANGE_CONTENT, None),
                  ("two rows for one previous point, an aspect each", {}, {**STEP_CHANGE_CONTENT, "rows": [
                      {"previous_point": "P-I1",
-                         "change": "improved", "evidence": ["G2"]},
+                         "change": "improved", "evidence": ["G4"]},
                      {"previous_point": "P-I1",
-                         "change": "still_to_improve", "evidence": ["I1"]},
+                         "change": "still_to_improve", "evidence": ["I2"]},
                      *STEP_CHANGE_CONTENT["rows"][:3]]}, None),
                  ("two rows for one point, another to-improve point with none", {}, {
                      **STEP_CHANGE_CONTENT, "rows": [
                          {"previous_point": "P-I1",
-                             "change": "improved", "evidence": ["G2"]},
-                         {"previous_point": "P-I1", "change": "still_to_improve", "evidence": ["I1"]}]},
+                             "change": "improved", "evidence": ["G4"]},
+                         {"previous_point": "P-I1", "change": "still_to_improve", "evidence": ["I2"]}]},
                   "step_change_content.json has no row for P-I2"),
                  ("null with no previous feedback", {"previous": None}, None, None)]
         for name, changes, value, expected in cases:

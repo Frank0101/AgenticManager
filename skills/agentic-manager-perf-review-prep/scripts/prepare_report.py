@@ -1,4 +1,4 @@
-"""Prepares everything a prep's report needs before its summaries are written: builds data.json, then the three briefs, then the tasks, the one that writes the work and its impact, in the period and earlier, the one that writes the summaries and the one that writes the step change.
+"""Prepares everything a prep's report needs before its summaries are written: builds data.json, then the three briefs, then the tasks, the one that writes the work and its impact, in the period and earlier, the one that writes the observations' recaps and the one that writes the step change.
 
 Everything the report is built from was gathered in the steps before, so
 what is left is the model, the briefs and the tasks. Each stays a module of
@@ -58,9 +58,9 @@ def work_impact_task(prep, brief):
 
 def observations_task(prep, brief):
     """The text of the task that writes the prep `prep`'s observations'
-    summaries from the brief at `brief`: its protocol, the person, the brief
+    recaps from the brief at `brief`: its protocol, the person, the brief
     and how to submit."""
-    words = {"value_words": WORDS["value"],
+    words = {"recap_words": WORDS["recap"],
              "context_words": WORDS["context"]}
     return task_text(prep, OBSERVATIONS_TASK, words, brief, "set_observations.py", OBSERVATIONS_SHAPE)
 
@@ -86,7 +86,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Build the prep's data.json from what was gathered, then its briefs, observations_brief.json, "
         "step_change_brief.json and work_impact_brief.json, then the tasks: the one that writes the person's work "
-        "and its impact, in the period and earlier, the one that writes the summary of each table of observations "
+        "and its impact, in the period and earlier, the one that writes the recap of each table of observations "
         "and the one that writes the step change from the previous feedback.",
         epilog="Prints one line of JSON: briefs, the three briefs' paths, and tasks, the lines that hand the "
         "tasks out, 'Task work-impact: <path>', 'Task observations: <path>' and 'Task step-change: <path>'. With no "

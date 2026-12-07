@@ -1,11 +1,11 @@
-"""Writes a prep's report, <Person>_Review_Prep.md, from data.json, work_impact_content.json, observations_content.json and step_change_content.json: the person's work and its impact, in the period and earlier, then the observations, going well and to improve by company value, then the context, then the step change from the previous feedback, each table under its summary, then the person's GitHub, Jira and Notion figures.
+"""Writes a prep's report, <Person>_Review_Prep.md, from data.json, work_impact_content.json, observations_content.json and step_change_content.json: the person's work and its impact, in the period and earlier, then the observations, going well, to improve and the context, each table under its recap, then the step change from the previous feedback, its table under its summary, then the person's GitHub, Jira and Notion figures.
 
 Every figure is one of data.json's facts, and every link one of its search
 addresses, so the report can't count differently from the model; the charts
 it shows are make_charts.py's.
 """
-from common import (ALSO, CITED_FEEDBACKS, OTHER_POINTS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, CHARTS_DIR, EPICS_CHART, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, FOLDER_NAME, GITHUB_CELLS, HEADINGS, JIRA_CELLS, NO_VALUE, PAGES_HEADING, REPOS_CHART,
-                    NOT_RAISED, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, VALUED_PARTS, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, work_evidence, chart_image, html_table, period_points, feedback_points, average_text, details_text, esc, link_href, reference_text, number, prep_dir, report_name, repo_code, repos_text, shown, size_text, types_text, week_text,
+from common import (CITED_FEEDBACKS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, CHARTS_DIR, EPICS_CHART, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, FOLDER_NAME, GITHUB_CELLS, HEADINGS, JIRA_CELLS, PAGES_HEADING, REPOS_CHART,
+                    NOT_RAISED, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, work_evidence, chart_image, html_table, period_points, feedback_points, average_text, details_text, esc, link_href, reference_text, number, prep_dir, report_name, repo_code, repos_text, shown, size_text, types_text, week_text,
                     write_output_file)
 
 
@@ -27,7 +27,7 @@ def render(person, data, folder, observations_content, step_change_content, work
     impact, `work_impact_content`, work_impact_content.json, in the period
     and earlier, as a calibration starts from it, then the Observations,
     under OBSERVATIONS_SUBTITLE, what is going well, what to improve and the
-    context, each summarised as
+    context, each recapped as
     `observations_content`, observations_content.json, says, then the step change, `step_change_content`,
     step_change_content.json, these first, as what the review is about, a note
     they cite linked relative to `folder`, the report's, then
@@ -70,8 +70,7 @@ def work_impact_section(work_impact_content, data, folder):
     def row(key):
         item = index[key]
         if key in points:
-            return (f'<td>{esc(item["title"])}</td><td>{OBSERVATION_SOURCES[item["source"]]}</td>'
-                    f'<td>{reference(points[key][1], folder)}</td>')
+            return point_cells(points[key][1], folder)
         if item["kind"] == "point":
             return (f'<td>{esc(item["title"])}</td><td>{CITED_FEEDBACKS[item["source"]]}</td>'
                     '<td>–</td>')
@@ -105,74 +104,35 @@ def folded(summary, heads, rows):
 def observations_section(observations, folder, observations_content):
     """The Observations section's lines: for each part of OBSERVATION_HEADINGS,
     a divider apart from the one before, its heading, marked as the agent's
-    when it holds points, then its summaries, `observations_content`'s, each
-    with its points folded under it, by observation_blocks()."""
+    when it holds points, then its recap, `observations_content`'s, with
+    its points, `observations`', data.json's, folded under it, in small
+    type, the most recent first, each with its source and its reference, –
+    for a feedback, which has none, or a reading's evidence, the most recent
+    first, each linked to its note or message relative to `folder`."""
+    heads = table_heads(
+        ((ai_marked("Point"), 70), ("Source", 10), ("References", 20)))
     lines = []
     for part, heading in OBSERVATION_HEADINGS.items():
-        blocks = observation_blocks(
-            part, observations[part], observations_content[part], folder)
+        points = observations[part]
         lines += [*(["", "---", ""] if lines else []),
-                  f"### {ai_marked(heading)}" if blocks else f"### {heading}"]
-        for text, summary, heads, rows in blocks:
-            lines += ["", *([text, ""] if text else []),
-                      *folded(summary, heads, rows)]
+                  f"### {ai_marked(heading)}" if points else f"### {heading}"]
+        if points:
+            rows = [point_cells(point, folder) for point in points]
+            lines += ["", observations_content[part].strip(), "", *
+                      folded(details_text(len(rows)), heads, rows)]
     return lines
-
-
-def observation_blocks(part, groups, summaries, folder):
-    """Each block of `part`, (text, fold, heads, rows): its summary, the fold's
-    words, and the table of points folded under it, in small type, the most
-    recent first, each with its source, its reference, – for a feedback,
-    which has none, or a reading's evidence, the most recent first, each
-    linked to its note or message relative to `folder`. Context, whose
-    `groups` are its points, is one block, its summary over them all. A part of VALUED_PARTS, its
-    `groups` data.json's, is a block for each value `summaries`
-    summarises, in its groups' order, its name a heading over its summary, its
-    points beside the second value each names; then, under an ALSO heading over its summary,
-    the points under no value beneath it; then the points no summary
-    covers, grouped by value as the groups are, under OTHER_POINTS."""
-    if not groups:
-        return []
-
-    def cells(point):
-        return (f'<td>{esc(point["point"])}</td><td>{OBSERVATION_SOURCES[point["source"]]}</td>'
-                f'<td>{reference(point, folder)}</td>')
-
-    def also_cells(point):
-        return f'<td>{esc(point["also"] or "")}</td>' + cells(point)
-    plain = table_heads(
-        ((ai_marked("Point"), 70), ("Source", 10), ("References", 20)))
-    if part not in VALUED_PARTS:
-        return [(summaries.strip(), details_text(len(groups)), plain, [cells(point) for point in groups])]
-    valued = table_heads(((ai_marked("Also"), 10), (ai_marked("Point"), 60), ("Source", 10),
-                          ("References", 20)))
-    blocks, also, rest = [], [], []
-    for group in groups:
-        if group["value"] in summaries["values"]:
-            rows = [also_cells(point) for point in group["points"]]
-            blocks.append((f"#### {esc(group['value'])}\n\n{summaries['values'][group['value']].strip()}",
-                           details_text(len(rows)), valued, rows))
-        elif group["value"] is None and summaries["also"] is not None:
-            rows = [cells(point) for point in group["points"]]
-            also = [(f"#### {ALSO}\n\n{summaries['also'].strip()}",
-                     details_text(len(rows)), plain, rows)]
-        else:
-            rest.append(group)
-    blocks += also
-    if rest:
-        rows = grouped_rows((esc(group["value"] or NO_VALUE),
-                             [also_cells(point) for point in group["points"]])
-                            for group in rest)
-        heads = table_heads(((ai_marked("Value"), 10), (ai_marked("Also"), 10), (ai_marked("Point"), 50),
-                             ("Source", 10), ("References", 20)))
-        blocks.append(("", details_text(len(rows), OTHER_POINTS), heads, rows))
-    return blocks
 
 
 def table_heads(columns):
     """A table's row of headings, each of `columns`, (heading, width as a
     percentage)."""
     return "".join(f'<th width="{width}%">{head}</th>' for head, width in columns)
+
+
+def point_cells(point, folder):
+    """A period point's cells: its text, its source and its reference()."""
+    return (f'<td>{esc(point["point"])}</td><td>{OBSERVATION_SOURCES[point["source"]]}</td>'
+            f'<td>{reference(point, folder)}</td>')
 
 
 def reference(point, folder):
@@ -306,6 +266,14 @@ def notion_section(notion):
     return [f'### {PAGES_HEADING} ({notion["counts"]["created"]})', "", *html_table(heads, *rows, small=True)]
 
 
+def grouped_rows(groups):
+    """A grouped table's rows, each group (name, rows), its name written as
+    HTML and each row its cells: the name in a cell beside the group's first
+    row, spanning all of them."""
+    return [(f'<td rowspan="{len(rows)}">{name}</td>' if index == 0 else "") + cells
+            for name, rows in groups for index, cells in enumerate(rows)]
+
+
 # Shared by the sections.
 
 def cells_table(cells, figures, facts):
@@ -340,11 +308,3 @@ def image(chart, description):
     """The chart `chart` of CHARTS_DIR, described as `description`, as
     chart_image() places it."""
     return chart_image(f"{CHARTS_DIR}/{chart}", description)
-
-
-def grouped_rows(groups):
-    """A grouped table's rows, each group (name, rows), its name written as
-    HTML and each row its cells: the name in a cell beside the group's first
-    row, spanning all of them."""
-    return [(f'<td rowspan="{len(rows)}">{name}</td>' if index == 0 else "") + cells
-            for name, rows in groups for index, cells in enumerate(rows)]

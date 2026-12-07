@@ -39,7 +39,7 @@ class PrepareReportTest(unittest.TestCase):
                                   "extract_saved.py", '{"initiatives": [{"title": "..."', '"earlier": [{"text": "..."',
                                   work_brief, f"set_work_impact.py --prep {PREP} <<'END_OF_INPUT'"],
                   [read_alone, brief + "\n"]),
-                 ("observations", [f"about {common.WORDS['value']} words a value",
+                 ("observations", [f"about {common.WORDS['recap']} words for each",
                                    f"about {common.WORDS['context']} words", "## How to write the context",
                                    common.OBSERVATIONS_SHAPE, brief, read_alone,
                                    f"set_observations.py --prep {PREP} <<'END_OF_INPUT'"],

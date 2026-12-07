@@ -59,7 +59,7 @@ def check_prep(prep, today=None):
              and not any(error.startswith(f"{file}:") for error in errors for file in SUMMARY_FILES.values()))
     if built and DATA in read:
         errors += [f"{DATA}: {problem}" for problem in data_problems(
-            read[DATA], read_raw_work(prep), person, summaries, values)]
+            read[DATA], read_raw_work(prep), person, summaries)]
     # What step 6's agents write is checked against the model it is written
     # from.
     data_passes = built and DATA in read and not any(
@@ -74,6 +74,6 @@ def check_prep(prep, today=None):
         with open(os.path.join(folder, report), encoding="utf-8") as f:
             errors += [f"{report}: {problem}" for problem in report_problems(
                 f.read(
-                ), read[DATA], summaries, values, folder, read[OBSERVATIONS_CONTENT],
+                ), read[DATA], summaries, folder, read[OBSERVATIONS_CONTENT],
                 read[STEP_CHANGE_CONTENT], read[WORK_IMPACT_CONTENT])]
     return {"ok": not errors, "errors": errors}

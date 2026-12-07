@@ -17,7 +17,7 @@ import common  # noqa: E402
 import make_report  # noqa: E402
 sys.path.insert(0, TEST_DIR)
 from prep_fixture import (NO_EARLIER_WORK_IMPACT, POINT_WORK_IMPACT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, CONTEXT_STEP_CHANGE, CONTEXT_DATA, DATA, DATA_NO_EPIC_FIRST, PERSON,  # noqa: E402
-                          REPORT_FOLDER, SUMMARIES, VALUE_NAMES)
+                          REPORT_FOLDER, SUMMARIES)
 
 
 class MakeReportTest(unittest.TestCase):
@@ -38,7 +38,7 @@ class MakeReportTest(unittest.TestCase):
                       '<a href="https://www.notion.so/billing-plan">Billing plan</a></td><td>'
                       'Engineering</td></tr>', report)
         self.assertEqual(check_report.report_problems(
-            report, DATA, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), [])
+            report, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), [])
 
     def test_work_impact_section(self):
         # First, after the period: its heading marked as the agent's, its
@@ -90,46 +90,32 @@ class MakeReportTest(unittest.TestCase):
             NO_EARLIER_WORK_IMPACT))
 
     def test_observations_section(self):
-        # Each part's heading, marked as the agent's, its summary, then its
+        # Each part's heading, marked as the agent's, its recap, then its
         # table folded with how many points it holds, a divider apart from the
-        # next part: each value named once beside its points, the value with
-        # the most first, each point with the second value it names, its
-        # source and references, each evidence's source
-        # and day, linked, the most recent first; a part with none, its
-        # heading alone.
+        # next part: each point with its source and references, each
+        # evidence's source and day, linked, the most recent first, the
+        # feedbacks' undated first; a part with none, its heading alone.
         report = make_report.render(
             PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT)
-        # Each summarised value a heading over its summary, in its table's
-        # order, its points folded under it, then the line on the points
-        # under no value over them, then the points no summary covers.
         self.assertIn(
-            f'### {common.ai_marked("Going well")}\n\n#### Teamwork\n\nJane explains outages to the teams around '
-            'them and presented the billing migration to the wider team.\n\n<details><summary>Details (2 points)'
-            '</summary>', report)
-        self.assertIn('</details>\n\n#### Ownership\n\nJane has owned the billing migration and kept to its plan.'
-                      '\n\n<details><summary>Details (1 point)</summary>', report)
-        self.assertIn(
-            '#### Also\n\nJane could share progress with the wider team more often.\n\n<details>', report)
-        self.assertIn(
-            '</details>\n\n<details><summary>Details (1 other point)</summary>', report)
-        self.assertIn('</details>\n\n---\n\n### To improve', report)
-        self.assertIn('<tr valign="top"><td></td><td>'
-                      "Explained the outage&#x27;s cause in the incident channel, and colleagues thanked them"
-                      '</td><td>Slack</td><td><a href="https://'
-                      'acme.slack.com/archives/C1/p1">Slack 3 Sep</a></td></tr>', report)
-        self.assertIn('<td>Other feedback</td><td>–'
-                      '</td></tr>', report)
-        # The current manager feedback's points name no value, so they come
-        # with no reference: among the points no summary covers, under No
-        # value, or under the line on them.
-        self.assertIn('<tr valign="top"><td rowspan="1">No value</td><td></td><td>'
-                      'Has led the billing migration well since May</td><td>Manager feedback</td><td>–</td></tr>', report)
-        self.assertIn('<tr valign="top"><td>'
-                      'Could share progress with the wider team more often</td><td>Manager feedback</td><td>–</td></tr>',
-                      report)
+            f'### {common.ai_marked("Going well")}\n\n{OBSERVATIONS_CONTENT["going_well"]}\n\n'
+            '<details><summary>Details (4 points)</summary>\n\n<table width="100%" style="font-size:75%">\n'
+            f'<tr valign="top"><th width="70%">{common.ai_marked("Point")}</th><th width="10%">Source</th>'
+            '<th width="20%">References</th></tr>\n'
+            '<tr valign="top"><td>Has led the billing migration well since May</td><td>Manager feedback</td>'
+            '<td>–</td></tr>\n'
+            '<tr valign="top"><td>Agreed to own the billing migration and has kept to its plan</td>'
+            '<td>Other feedback</td><td>–</td></tr>\n'
+            "<tr valign=\"top\"><td>Explained the outage&#x27;s cause in the incident channel, and colleagues thanked "
+            'them</td><td>Slack</td><td><a href="https://acme.slack.com/archives/C1/p1">Slack 3 Sep</a></td></tr>\n'
+            '<tr valign="top"><td>Presented the migration to the wider team</td><td>Manager\'s notes</td>'
+            '<td><a href="../../../journals/2026_09_02.md">Journal 2 Sep</a></td></tr>\n</table>\n\n</details>'
+            '\n\n---\n\n### To improve', report)
+        self.assertNotIn("#### ", report.split("## Observations")[
+                         1].split("## Step change")[0])
         self.assertIn('<a href="../../../journals/2026_10_01.md">Journal 1 Oct</a>, '
                       '<a href="../../../journals/2026_08_20.md">Journal 20 Aug</a>', report)
-        # Context last, not grouped: its point, source and references, a
+        # Context last: its point, source and references, a
         # page's undated evidence named by its title.
         self.assertIn('</details>\n\n---\n\n### Context', report)
         self.assertIn(
@@ -148,15 +134,8 @@ class MakeReportTest(unittest.TestCase):
         # the script's, unmarked, its Point column marked as the agent's.
         self.assertIn(
             "</details>\n\n## Observations\n\n*What the current manager feedback, the period's "
-            "other feedback, the manager's notes and Slack show, by company value.*\n\n"
+            "other feedback, the manager's notes and Slack show.*\n\n"
             f"### {common.ai_marked('Going well')}", report)
-        self.assertIn(
-            f'<th width="10%">{common.ai_marked("Value")}</th><th width="10%">{common.ai_marked("Also")}</th>'
-            f'<th width="50%">{common.ai_marked("Point")}</th>', report)
-        # A point naming two values sits under the first, the second next to
-        # the value's column.
-        self.assertIn(
-            "<td>Ownership</td><td>Presented the migration to the wider team</td>", report)
 
     def test_step_change_section(self):
         # A section of its own after the Observations: its heading, marked as
@@ -215,10 +194,10 @@ class MakeReportTest(unittest.TestCase):
         # A previous point whose aspects went differently has a row for each:
         # each keeps the point's text, its own label and its own evidence, in
         # the order of the labels, and the final check reads them back.
-        rows = [{"previous_point": "P-I1", "change": "still_to_improve", "evidence": ["I1"]},
+        rows = [{"previous_point": "P-I1", "change": "still_to_improve", "evidence": ["I2"]},
                 {"previous_point": "P-I1",
-                    "change": "improved", "evidence": ["G2"]},
-                {"previous_point": "P-I2", "change": "worsened", "evidence": ["I2"]}]
+                    "change": "improved", "evidence": ["G4"]},
+                {"previous_point": "P-I2", "change": "worsened", "evidence": ["I3"]}]
         step = {"summary": "Jane improved on leading a design review, but still has risks to raise earlier "
                            "and flags delays only when asked.", "rows": rows}
         report = make_report.render(
@@ -239,7 +218,7 @@ class MakeReportTest(unittest.TestCase):
             '<a href="../../../journals/2026_10_01.md">Journal 1 Oct</a>, '
             '<a href="../../../journals/2026_08_20.md">Journal 20 Aug</a>)</td></tr>'])
         self.assertEqual(check_report.report_problems(
-            report, DATA, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, step, WORK_IMPACT_CONTENT), [])
+            report, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, step, WORK_IMPACT_CONTENT), [])
 
     def test_manager_and_other_feedback_both_render(self):
         # A table holding points of both feedbacks shows each, with its own
@@ -255,22 +234,24 @@ class MakeReportTest(unittest.TestCase):
                                "context": ["Preparing a promotion case"]},
                      "previous": empty, "notes": empty, "slack": empty}
         data = {
-            **DATA, "observations": build_data.observations(summaries, VALUE_NAMES), "previous": None}
-        content = {"going_well": {"values": {"Ownership": "Jane led the migration and kept to the plan."}, "also": None},
-                   "to_improve": {"values": {"Teamwork": "Jane could share progress and raise risks."}, "also": None},
+            **DATA, "observations": build_data.observations(summaries), "previous": None}
+        content = {"going_well": "Jane led the migration and kept to the plan.",
+                   "to_improve": "Jane could share progress and raise risks.",
                    "context": "Jane is back from leave and preparing a promotion case."}
-        work_impact = {**POINT_WORK_IMPACT, "earlier": []}
+        # The work cites a point this data.json holds.
+        work_impact = {"initiatives": [
+            {**POINT_WORK_IMPACT["initiatives"][0], "evidence": ["G1"]}], "earlier": []}
         report = make_report.render(
             PERSON, data, REPORT_FOLDER, content, None, work_impact)
-        for expected in ('<td></td><td>Led the migration</td><td>Manager feedback</td><td>–</td></tr>',
+        for expected in ('<td>Led the migration</td><td>Manager feedback</td><td>–</td></tr>',
                          '<td>Kept to the plan</td><td>Other feedback</td><td>–</td></tr>',
-                         '<td></td><td>Share progress</td><td>Manager feedback</td><td>–</td></tr>',
+                         '<td>Share progress</td><td>Manager feedback</td><td>–</td></tr>',
                          '<td>Raise risks</td><td>Other feedback</td><td>–</td></tr>',
                          '<tr valign="top"><td>Back from leave</td><td>Manager feedback</td><td>–</td></tr>\n'
                          '<tr valign="top"><td>Preparing a promotion case</td><td>Other feedback</td><td>–</td></tr>'):
             self.assertIn(expected, report)
         self.assertEqual(check_report.report_problems(
-            report, data, summaries, VALUE_NAMES, REPORT_FOLDER, content, None, work_impact), [])
+            report, data, summaries, REPORT_FOLDER, content, None, work_impact), [])
 
     def test_focus_section(self):
         # Every entry of the main focus, in its order, an epic linked with its
@@ -295,7 +276,7 @@ class MakeReportTest(unittest.TestCase):
         self.assertEqual(report.count(
             '<td rowspan="2">10–16 Aug</td>'), 1)
         self.assertEqual(check_report.report_problems(
-            report, data, SUMMARIES, VALUE_NAMES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), [])
+            report, data, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), [])
 
 
 if __name__ == "__main__":
