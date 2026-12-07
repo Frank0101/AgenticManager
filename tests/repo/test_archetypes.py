@@ -34,7 +34,9 @@ def missing_scripts(archetype, skill_md, scripts):
     wanted = list(REPORT_SCRIPTS)
     if archetype == "data-report.md":
         wanted += ["build_data.py", *(["make_charts.py"] if "_charts/" in skill_md else []),
-                   *(["make_brief.py", "prepare_report.py"] if "brief.json" in skill_md else [])]
+                   *(["make_brief.py", "prepare_report.py"]
+                     if "brief.json" in skill_md else []),
+                   *(["review_prep.py"] if "review_brief.json" in skill_md else [])]
     return [name for name in wanted if name not in scripts]
 
 
@@ -81,6 +83,8 @@ class ArchetypesTest(unittest.TestCase):
                   data, ["make_charts.py"]),
                  ("a brief", "data-report.md", "brief.json", data,
                   ["make_brief.py", "prepare_report.py"]),
+                 ("a review", "data-report.md", "review_brief.json", [*data, "make_brief.py", "prepare_report.py"],
+                  ["review_prep.py"]),
                  ("research report", "research-report.md",
                   "", list(REPORT_SCRIPTS), []),
                  ("no finish", "research-report.md", "", list(REPORT_SCRIPTS[1:]),
