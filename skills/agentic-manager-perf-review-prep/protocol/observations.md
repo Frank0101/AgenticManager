@@ -10,15 +10,9 @@ The report shows three parts: the context, what is going well and what to improv
 
 ## How to use the self-reflection
 
-{{self_reflection}} Here the other sources are a part's points.
+In the rule below, other sources means a part's points.
 
-### Examples
-
-| Self-reflection                                                                                | What to do                                                                              | Why                                                      |
-| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| S-G2 says Jane's new index saves about $300 a month; going well's points show Jane proposed it | The recap gives the saving as Jane reports it, and going well's `self` cites S-G2       | It adds a figure to what the points show, said as Jane's |
-| S-G4 says Jane mentored two new joiners; no point of the period mentions it                    | Leave it out                                                                            | It rests on the self-reflection alone                    |
-| S-I1 says Jane wants to present more; to improve's points ask Jane to share progress more      | The recap adds that Jane wants to present more, as Jane says, and to improve cites S-I1 | It adds the person's view to a theme the points show     |
+{{self_reflection}}
 
 ## How to write going well and to improve
 
@@ -48,6 +42,6 @@ The context recap isn't about behaviours or values: it gives the facts the revie
 
 ### Examples
 
-| Points                                                                                                                                                           | Recap                                                                                              | Why                                        |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Context: two points, from the manager's notes and the other feedback, both saying Jane's promotion case is being prepared; one on a three-week absence in August | Jane was away for three weeks in August. Jane's promotion case is being prepared with the manager. | Several sources saying one fact: said once |
+| Points                                                                                                                                                           | Recap                                                                                             | Why                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Context: two points, from the manager's notes and the other feedback, both saying Jane's promotion case is being prepared; one on a three-week absence in August | Jane was away for three weeks in August. Their promotion case is being prepared with the manager. | Several sources saying one fact: said once |

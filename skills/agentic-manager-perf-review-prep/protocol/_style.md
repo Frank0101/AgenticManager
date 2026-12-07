@@ -1,1 +1,1 @@
-{{names}} Write flowing paragraphs, no lists or headings.
+{{names}} Write flowing paragraphs, no lists or headings. Name the person once where a paragraph starts, then write "they" and "their" for them: "Jane should keep the people their work affects informed early. They started a rollout before discussing it", not "Jane should keep the people Jane's work affects informed early. Jane started a rollout before discussing it". Write the name again only where "they" could mean someone else the sentence names.
