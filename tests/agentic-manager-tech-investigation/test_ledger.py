@@ -244,7 +244,7 @@ class BriefTest(LedgerCase):
                    ("queue-ready", "Q01", QUEUE_ROW))
         self.write(("scope", "U01", ["Search", "include", c("Q01")]))
         brief = ledger.brief(self.lines())
-        kept = ["## Scope boundaries\n\nID | Topic | Decision | Asked in\nU01 | Search | include | Q01", "S01: [api](https://example.com/api), abc; coverage: full; superseded by S02",
+        kept = ["## Scope boundaries\n\nID | Topic | Decision | Asked in\nU01 | Search | include | Q01", "- S01: tracker; [api](https://example.com/api); abc; coverage: full; superseded by S02",
                 "## Findings\n\nID | Claim | Sources | Limits\nF01 | Search reads the index. | S01 | code read",
                 "C01 | Search API | service | None | Serves search | search | 🟨 Planned", "D01 | Which index",
                 "## Evidence gaps\n\nNone."]

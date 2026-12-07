@@ -432,7 +432,7 @@ def close(lines, question, outcome, keys, allocator, problems):
     elif isinstance(blocked, dict) and len(blocked) == 1 and next(iter(blocked)) in ("gap", "decision"):
         kind = next(iter(blocked))
         table = kind + "s"
-        ident = allocator.next(table[0].upper())
+        ident = allocator.next(TABLES[table][2])
         cells = problems.cells(
             blocked[kind], table, f"outcome.blocked.{kind}", keys)
         values = problems.put(lines, table, ident, cells,

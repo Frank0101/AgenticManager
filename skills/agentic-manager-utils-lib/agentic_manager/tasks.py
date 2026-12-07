@@ -8,6 +8,8 @@ escaping.
 """
 import os
 
+from agentic_manager.commands import here_document
+
 TASK_FILE = "task.md"
 
 
@@ -32,5 +34,5 @@ def submit_section(command, answer):
     `command` that takes it, and `answer`, its JSON's shape or an example, in
     a quoted here-document."""
     return (f"## Submit\n\nSubmit your answer, as JSON in a quoted here-document:\n\n```bash\n"
-            f"{command} <<'END_OF_INPUT'\n{answer}\nEND_OF_INPUT\n```\n\nIf the script refuses it, fix every "
+            f"{here_document(command, answer)}\n```\n\nIf the script refuses it, fix every "
             "problem it names and submit again, until it is accepted.")

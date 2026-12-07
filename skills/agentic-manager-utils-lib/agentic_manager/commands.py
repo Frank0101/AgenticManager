@@ -41,3 +41,11 @@ def stdin_json(usage):
         return json.loads(sys.stdin.read())
     except json.JSONDecodeError as error:
         raise SystemExit(f"the input isn't JSON: {error}\n\n{usage}")
+
+
+def here_document(command, text, indent=""):
+    """`command` taking `text` on stdin in a quoted here-document, as a
+    script's help or a task shows the agent how to submit structured input,
+    so nothing in it needs escaping; each line after `indent`."""
+    return (f"{indent}{command} <<'END_OF_INPUT'\n" + "\n".join(f"{indent}{line}" for line in text.splitlines())
+            + f"\n{indent}END_OF_INPUT")

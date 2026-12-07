@@ -10,7 +10,7 @@ in the order given, so a correction is one more call with all of it.
 import argparse
 import json
 
-from common import (FEEDBACK_FILES, summary_help, VALUES, company_names, feedback_problems, prep_dir, stdin_json,
+from common import (add_prep_argument, FEEDBACK_FILES, summary_help, VALUES, company_names, feedback_problems, prep_dir, stdin_json,
                     write_prep_file)
 
 # What each kind is of, as the manager gives it.
@@ -57,8 +57,7 @@ def main(argv=None):
         description="Record a summary of what the manager gave: " + "; ".join(
             f"{kind}, {what}" for kind, what in KINDS.items()) + ".",
         epilog=input_help("other"), formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     parser.add_argument("--of", required=True, choices=list(KINDS),
                         help="what the summary is of: " + "; ".join(f"{kind}, {what}" for kind, what in KINDS.items()))
     args = parser.parse_args(argv)

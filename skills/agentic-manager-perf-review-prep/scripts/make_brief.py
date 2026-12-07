@@ -12,7 +12,7 @@ import argparse
 import json
 import os
 
-from common import (WORK_IMPACT_TASK, work_evidence, VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA, OBSERVATION_HEADINGS, OBSERVATION_SOURCES, PERSON, STEP_CHANGE_BRIEF,
+from common import (add_prep_argument, WORK_IMPACT_TASK, work_evidence, VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA, OBSERVATION_HEADINGS, OBSERVATION_SOURCES, PERSON, STEP_CHANGE_BRIEF,
                     VALUED_PARTS, WORK_IMPACT_BRIEF, prep_dir, read_json,
                     write_prep_file)
 
@@ -171,8 +171,7 @@ def main(argv=None):
         "with those points, the previous feedback's and the self-reflection's, from which it writes "
         "work_impact_content.json, the work in the period and earlier.",
         epilog="Prints one line of JSON: briefs, the four briefs' paths.")
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     args = parser.parse_args(argv)
     print(json.dumps({"briefs": write_briefs(args.prep)}, ensure_ascii=False))
 

@@ -247,10 +247,6 @@ class BuildTest(ReportTest):
         cases = [
             (lambda raw: self.jira_did_not_complete_proj_6(),
              "completed: ['PROJ-6'] in our data but not in Jira's sprint report"),
-            # Raw data fetched before the reporting timezone was stored needs
-            # a fresh fetch, rather than days cut at UTC.
-            (lambda raw: raw["_meta.json"].pop(
-                "report_timezone"), "no reporting timezone"),
         ]
         for change, expected in cases:
             with self.subTest(expected):

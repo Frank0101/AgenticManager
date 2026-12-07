@@ -948,8 +948,8 @@ class MainTest(unittest.TestCase):
 
     def run_main(self):
         self.write(common.META_FILE, {"label": "PROJ-Sprint-7", "fetched_at": self.fetched_at,
-                   "report_timezone": "Europe/Paris",
-                                      "story_points_field": "customfield_points"})
+                   "report_timezone": "Europe/Paris", "base_url": "https://acme.atlassian.net",
+                                      "flagged_field": None, "story_points_field": "customfield_points"})
         self.write(common.STATUSES_FILE, [{"id": i, "statusCategory": {
                    "key": c}} for i, c in CATEGORIES.items()])
         self.write(common.SPRINT_FILE, self.sprint)

@@ -17,7 +17,7 @@ LIB_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)),
                        "..", "..", "agentic-manager-utils-lib")
 sys.path.insert(0, LIB_DIR)
 from agentic_manager.batch import gather  # noqa: E402,F401
-from agentic_manager.commands import library_command, script_command, stdin_json  # noqa: E402,F401
+from agentic_manager.commands import here_document, library_command, script_command, stdin_json  # noqa: E402,F401
 from agentic_manager.config import enabled_sources  # noqa: E402,F401
 from agentic_manager.github import NAME as GITHUB_CLI, GH_UNAVAILABLE, gh_available, require_gh, gh_found, gh_hosts, pull_parts  # noqa: E402,F401
 from agentic_manager.failures import stops_on_failure  # noqa: E402,F401
@@ -38,10 +38,6 @@ PULLS_UNREAD = f"{GH_UNAVAILABLE}, so pull requests weren't read"
 LEDGER = "ledger.md"
 CONTENT = "content.json"
 REPORT_KIND = "Report.md"
-
-# <Topic>_<YY-MM-DD>: words joined by hyphens, capitalised by the agent, or
-# as the user named it.
-TOPIC = NAME
 
 # The report's headings: (level, title, id); the script names a heading by its id.
 # A section whose body the agent writes is marked as such on its heading; the

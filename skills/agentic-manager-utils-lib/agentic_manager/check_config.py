@@ -24,9 +24,10 @@ from agentic_manager.config import CONFIG_PATH, has_filled_entry, is_filled, is_
 TEMPLATE_PATH = os.path.join(os.path.dirname(
     os.path.realpath(__file__)), "config-template.json")
 
+USAGE = "check_config.py [--init] [--needs NEED ...] [--sensitive]"
 HELP = """Validates the user's AgenticManager config against its template.
 
-Usage: check_config.py [--init] [--needs NEED ...] [--sensitive]
+Usage: """ + USAGE + """
   --init       copies the template to the config path first, if no config
                exists yet.
   --needs      what the skill needs, each one of:
@@ -267,7 +268,7 @@ def argument_errors(args, template):
     needs = needs_of(args)
     known = {*template["sources"], *(source for group in template["sources"].values() for source in group),
              *(f"company.{key}" for key in template["company"])}
-    return ([f'unknown argument "{a}" (usage: check_config.py [--init] [--needs NEED ...] [--sensitive])'
+    return ([f'unknown argument "{a}" (usage: {USAGE})'
              for a in args if a not in ("--init", "--needs", "--sensitive", *needs)]
             + [f"the skill needs {need}, which the template doesn't have" for need in needs if need not in known])
 

@@ -61,14 +61,20 @@ def brief(lines):
 
     out = rows_of("scope")
     out += ["## Sources: references and coverage", ""]
-    out += [f"{row[0]}: {as_written(lines, row[2])}, {plain(row[3])}; coverage: {plain(row[4])}"
-            + ("" if row[6] == "None" else f"; superseded by {plain(row[6])}")
-            for row in table_rows(lines, "sources")] or ["None."]
+    out += source_lines(lines) or ["None."]
     out.append("")
     for name in ("findings", *DESIGN_ORDER, "decisions", "gaps"):
         out += rows_of(name)
     out += partial_lines(lines)
     return "\n".join(out).rstrip() + "\n"
+
+
+def source_lines(lines):
+    """One line for each source the ledger holds: its ID, kind, reference as
+    written, revision and coverage and, once replaced, what supersedes it."""
+    return [f"- {row[0]}: {plain(row[1])}; {as_written(lines, row[2])}; {plain(row[3])}; coverage: {plain(row[4])}"
+            + ("" if row[6] == "None" else f"; superseded by {plain(row[6])}")
+            for row in table_rows(lines, "sources")]
 
 
 def partial_lines(lines):

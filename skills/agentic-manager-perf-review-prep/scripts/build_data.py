@@ -15,7 +15,7 @@ import os
 import statistics
 from collections import Counter
 
-from common import (VALUES, company_setting, BINS_PER_DECADE, calendar_week, calendar_weeks, latest_day, newest_key, DATA, FOCUS_SHARE, MAX_GROUPS, OBSERVATION_HEADINGS, SUMMARY_FILES, SUMMARY_PARTS, VALUED_PARTS, PREVIOUS_ID, SELF_ID, point_id, project_of, PERSON, WORK_LISTS, epic_of, jira_search_url, pull_search_url, period_days, prep_dir, raw_work_problems,
+from common import (newest, add_prep_argument, VALUES, company_setting, BINS_PER_DECADE, calendar_week, calendar_weeks, latest_day, newest_key, DATA, FOCUS_SHARE, MAX_GROUPS, OBSERVATION_HEADINGS, SUMMARY_FILES, SUMMARY_PARTS, VALUED_PARTS, PREVIOUS_ID, SELF_ID, point_id, project_of, PERSON, WORK_LISTS, epic_of, jira_search_url, pull_search_url, period_days, prep_dir, raw_work_problems,
                     is_sub_task, read_json, read_raw_work, work_items, write_prep_file)
 
 # The searches data.json links to, by what they find: each list's, and the
@@ -137,12 +137,6 @@ def point_text(point, part):
     if part not in VALUED_PARTS:
         return {"point": summary_text(point)}
     return {"point": point["point"], "values": point["values"]}
-
-
-def newest(dated):
-    """`dated`, each with a date, the most recent first, those with none
-    first, as the most recent of all, those of a day in the order given."""
-    return sorted(dated, key=lambda item: newest_key(item["date"]), reverse=True)
 
 
 def feedback_parts(summary, prefix):
@@ -440,8 +434,7 @@ def main(argv=None):
         "the summaries of the current manager feedback, the other feedback, the previous feedback, the self-reflection, the notes and "
         "Slack.",
         epilog="Prints one line of JSON: data, data.json's path. Needs no network: run it again to rebuild it.")
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     args = parser.parse_args(argv)
     print(json.dumps({"data": build_data(args.prep)}, ensure_ascii=False))
 

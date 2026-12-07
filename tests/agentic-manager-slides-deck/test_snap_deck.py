@@ -62,6 +62,15 @@ class FindChromeTest(unittest.TestCase):
                 self.assertRaisesRegex(SystemExit, "Chrome took over 60 seconds .* skip the slide check"):
             snap_deck.snap(DECK)
 
+    def test_chrome_shoots_the_page_at_the_slides_size(self):
+        command = snap_deck.chrome_command(
+            "chrome", "/p", "/out/slide-1.html", (common.SLIDE_WIDTH, common.SLIDE_HEIGHT), "--screenshot=/out/slide-1.png")
+        self.assertEqual(command[0], "chrome")
+        for part in ("--headless", "--user-data-dir=/p", "--screenshot=/out/slide-1.png",
+                     f"--window-size={common.SLIDE_WIDTH},{common.SLIDE_HEIGHT}", "file:///out/slide-1.html"):
+            with self.subTest(part):
+                self.assertIn(part, command)
+
 
 class OneSlidePageTest(unittest.TestCase):
     def test_shows_one_slide_with_links_from_the_decks_folder(self):
@@ -72,15 +81,6 @@ class OneSlidePageTest(unittest.TestCase):
             '<base href="file:///decks/Acme-Q3-Review_26-10-05/">', shown)
         self.assertIn(".slides-wrapper > .slide:not(:nth-child(2))", shown)
         self.assertLess(shown.index("<base"), shown.index("<title>"))
-
-    def test_chrome_shoots_the_page_at_the_slides_size(self):
-        command = snap_deck.chrome_command(
-            "chrome", "/p", "/out/slide-1.html", (common.SLIDE_WIDTH, common.SLIDE_HEIGHT), "--screenshot=/out/slide-1.png")
-        self.assertEqual(command[0], "chrome")
-        for part in ("--headless", "--user-data-dir=/p", "--screenshot=/out/slide-1.png",
-                     f"--window-size={common.SLIDE_WIDTH},{common.SLIDE_HEIGHT}", "file:///out/slide-1.html"):
-            with self.subTest(part):
-                self.assertIn(part, command)
 
 
 class SheetPageTest(unittest.TestCase):
@@ -113,13 +113,18 @@ def chrome_cannot_picture():
 
 
 @unittest.skipUnless(snap_deck.find_chrome(), "Chrome isn't installed")
-class SnapTest(unittest.TestCase):
+class HeadlessChromeTest(unittest.TestCase):
+    """The tests that run Chrome headless, skipped where it can't picture a
+    page."""
     @classmethod
     def setUpClass(cls):
         reason = chrome_cannot_picture()
         if reason:
             raise unittest.SkipTest(
                 f"{reason}: it can't run headless on this machine")
+
+
+class SnapTest(HeadlessChromeTest):
 
     def test_pictures_every_slide_at_its_size_and_the_sheet(self):
         folder = temp_output(self)
@@ -193,14 +198,7 @@ LAYOUT_CASES = [
 ]
 
 
-@unittest.skipUnless(snap_deck.find_chrome(), "Chrome isn't installed")
-class LayoutTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        reason = chrome_cannot_picture()
-        if reason:
-            raise unittest.SkipTest(
-                f"{reason}: it can't run headless on this machine")
+class LayoutTest(HeadlessChromeTest):
 
     def test_reports_only_text_no_one_can_read(self):
         slides = "".join(
@@ -265,14 +263,7 @@ AS_PRINTED = """for (const sheet of document.styleSheets) {
   }"""
 
 
-@unittest.skipUnless(snap_deck.find_chrome(), "Chrome isn't installed")
-class ViewerTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        reason = chrome_cannot_picture()
-        if reason:
-            raise unittest.SkipTest(
-                f"{reason}: it can't run headless on this machine")
+class ViewerTest(HeadlessChromeTest):
 
     def test_zoom_keeps_slides_reachable_and_the_page_its_size(self):
         folder = temp_output(self)

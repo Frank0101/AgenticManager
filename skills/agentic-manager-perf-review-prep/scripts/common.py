@@ -18,7 +18,7 @@ import sys
 LIB_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)),
                        "..", "..", "agentic-manager-utils-lib")
 sys.path.insert(0, LIB_DIR)
-from agentic_manager.commands import library_command, script_command, stdin_json  # noqa: E402,F401
+from agentic_manager.commands import here_document, library_command, script_command, stdin_json  # noqa: E402,F401
 from agentic_manager.config import company_setting  # noqa: E402,F401
 from agentic_manager.json_path import is_number  # noqa: E402,F401
 from agentic_manager.failures import stops_on_failure  # noqa: E402,F401
@@ -362,6 +362,13 @@ def expected_files(prep, reviewed=False):
             WORK_IMPACT_BRIEF, WORK_IMPACT_CONTENT, RAW_DIR, report_name(
                 prep),
             CHARTS_DIR} | ({REVIEW_BRIEF, REVIEW_CONTENT} if reviewed else set())
+
+
+def add_prep_argument(parser):
+    """Add to `parser` the --prep argument every script of the skill takes:
+    the prep's folder, by its name."""
+    parser.add_argument("--prep", required=True,
+                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
 
 
 def report_name(prep):
@@ -1327,6 +1334,12 @@ def week_text(week):
         return day_text(week[0])
     start = f"{first.day}" if first.month == last.month else f"{first.day} {first:%b}"
     return f"{start}–{last.day} {last:%b}"
+
+
+def newest(dated):
+    """`dated`, each with a date, the most recent first, those with none
+    first, as the most recent of all, those of a day in the order given."""
+    return sorted(dated, key=lambda item: newest_key(item["date"]), reverse=True)
 
 
 def newest_key(day):

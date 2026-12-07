@@ -9,7 +9,7 @@ import argparse
 import json
 import os
 
-from common import (DATA, FOLDER_NAME, PERSON, REVIEW_BRIEF, REVIEW_CONTENT, REVIEW_SHAPE, REVIEW_TASK, WORDS, agent_files,
+from common import (add_prep_argument, DATA, FOLDER_NAME, PERSON, REVIEW_BRIEF, REVIEW_CONTENT, REVIEW_SHAPE, REVIEW_TASK, WORDS, agent_files,
                     link_commands, prep_dir, read_json, work_folder, write_prep_file, write_task_file)
 from make_brief import build_review_brief
 from prepare_report import section_task, task_text
@@ -62,8 +62,7 @@ def main(argv=None):
                        ("fix", "write the tasks of the sections the review found problems in; prints {tasks}, "
                         "empty when it found none")):
         command = commands.add_parser(name, help=text)
-        command.add_argument("--prep", required=True,
-                             help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+        add_prep_argument(command)
     args = parser.parse_args(argv)
     print(json.dumps((start if args.command == "start" else fix)
           (args.prep), ensure_ascii=False))

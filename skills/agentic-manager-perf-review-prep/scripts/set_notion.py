@@ -10,7 +10,7 @@ import argparse
 import json
 import os
 
-from common import (NOTION_LIMIT, PERSON, period_days, prep_dir, read_json, stdin_json,
+from common import (add_prep_argument, NOTION_LIMIT, PERSON, period_days, prep_dir, read_json, stdin_json,
                     work_items, write_raw_work)
 
 INPUT = """Input, on stdin: every search made, each over a range of days, with its results
@@ -53,8 +53,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Record the Notion pages the prep's person created in the period.",
         epilog=INPUT, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     args = parser.parse_args(argv)
     found = stdin_json(INPUT)
     raw = set_notion(args.prep, found)

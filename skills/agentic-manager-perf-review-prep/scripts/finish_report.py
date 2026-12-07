@@ -11,7 +11,7 @@ import json
 import os
 
 from check_prep import check_prep
-from common import DATA, PERSON, agent_files, prep_dir, read_json
+from common import add_prep_argument, DATA, PERSON, agent_files, prep_dir, read_json
 from make_charts import write_charts
 from make_report import write_report
 
@@ -49,8 +49,7 @@ def main(argv=None):
         "and that the report shows data.json.",
         epilog="Prints one line of JSON: report, the report's path, and problems, what the check found, "
         "empty when it passes. Exits 1 when it finds any.")
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     args = parser.parse_args(argv)
     result = finish(args.prep)
     print(json.dumps(result, ensure_ascii=False))

@@ -13,7 +13,7 @@ import json
 import os
 import shutil
 
-from common import clear_folder, previous_dir, prep_dir
+from common import add_prep_argument, clear_folder, previous_dir, prep_dir
 
 
 def save(prep):
@@ -47,8 +47,7 @@ def main(argv=None):
                        ("restore", "put the prep back as it was before the last change; prints one line of JSON: "
                         "prep_dir, the prep's path")):
         command = commands.add_parser(name, help=help, description=help)
-        command.add_argument("--prep", required=True,
-                             help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+        add_prep_argument(command)
     args = parser.parse_args(argv)
     print(json.dumps((save if args.command == "save" else restore)
           (args.prep), ensure_ascii=False))

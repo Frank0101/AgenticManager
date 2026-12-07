@@ -13,7 +13,7 @@ import json
 import os
 import subprocess
 
-from common import (JIRA_SOURCE, PERSON, commit_authors, gh_orgs, graph_path, links, name_words, notes,
+from common import (add_prep_argument, JIRA_SOURCE, PERSON, commit_authors, gh_orgs, graph_path, links, name_words, notes,
                     page_aliases, prep_dir, profile_name, read_json, require_gh, stops_on_failure)
 
 # The fewest letters a word of a link needs to be taken for a name, or a short
@@ -93,8 +93,7 @@ def main(argv=None):
         description="Look the prep's person up in GitHub and the vault, and print who they could be in each. "
         "Notion and Slack aren't searched: search them through their MCPs.",
         epilog=OUTPUT, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     args = parser.parse_args(argv)
     with stops_on_failure():
         print(json.dumps(find(args.prep), ensure_ascii=False))

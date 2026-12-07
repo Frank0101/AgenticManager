@@ -13,7 +13,7 @@ import subprocess
 
 from common import (DESIGN, citation, DESIGN_SUBSECTIONS, GITHUB_CLI, GROUPS, JIRA_API, QUEUE,
                     FOLDER_NAME, LEDGER, LEDGER_SECTIONS, QUEUE_HEADER,
-                    QUEUE_SUBSECTIONS, TOPIC, anchored, enabled_sources, new_run, require_gh, table,
+                    QUEUE_SUBSECTIONS, NAME, anchored, enabled_sources, new_run, require_gh, table,
                     topic_words, write_output_file)
 
 # The first questions, as (kind of source, question), X the topic in words. The
@@ -38,7 +38,7 @@ SEED_QUESTIONS = [
 def init(topic, today=None, run=subprocess.run):
     """Create the investigation's folder for `topic` and its ledger, after
     checking its sources can be used; returns where it is and what it uses."""
-    if not TOPIC.fullmatch(topic):
+    if not NAME.fullmatch(topic):
         raise SystemExit(f"{topic!r} must be words of letters and digits joined by hyphens, "
                          "such as Payments-Retry-Service")
     sources = usable_sources()

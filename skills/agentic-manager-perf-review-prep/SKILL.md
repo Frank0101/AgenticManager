@@ -17,7 +17,7 @@ perf-review-preps/
     ├── _raw/                         what each source gave: read_notes.py writes notes_items.json, read_slack.py
     │                                 slack_items.json, fetch_work.py jira.json and github.json, set_notion.py notion.json
     ├── _charts/                      finish_report.py writes (the report's charts)
-    ├── person.json                   init_prep.py and set_identities.py write (the person, the period, their accounts)
+    ├── person.json                   init_prep.py, set_identities.py and read_notes.py --until-today write (the person, the period, their accounts)
     ├── manager_feedback.json         set_summary.py writes (the current manager feedback, summarised)
     ├── other_feedback.json           set_summary.py writes (the period's other feedback, summarised)
     ├── previous_feedback.json        set_summary.py writes (the previous feedback, summarised)

@@ -12,7 +12,7 @@ import argparse
 import json
 import os
 
-from common import (JIRA_SOURCE, PERSON, SOURCES, prep_dir, read_json, sources_problems, stdin_json,
+from common import (add_prep_argument, JIRA_SOURCE, PERSON, SOURCES, prep_dir, read_json, sources_problems, stdin_json,
                     write_prep_file)
 
 # The sources the manager confirms here: every one but Jira's.
@@ -62,8 +62,7 @@ def main(argv=None):
         description="Record who the prep's person is in GitHub, Notion, Slack and the vault, as the manager "
         "confirmed.",
         epilog=INPUT, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     args = parser.parse_args(argv)
     path, sources = set_identities(args.prep, stdin_json(INPUT))
     print(json.dumps({"path": path, "sources": sources}, ensure_ascii=False))

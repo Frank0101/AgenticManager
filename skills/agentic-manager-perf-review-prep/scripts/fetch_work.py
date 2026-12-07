@@ -13,7 +13,7 @@ import json
 import os
 import subprocess
 
-from common import (JIRA_SOURCE, PARENT_FIELDS, PERSON, RAW_ITEM_FIELDS, dated_query, fetched, JiraClient, gh_orgs, is_sub_task, period_days,
+from common import (add_prep_argument, JIRA_SOURCE, PARENT_FIELDS, PERSON, RAW_ITEM_FIELDS, dated_query, fetched, JiraClient, gh_orgs, is_sub_task, period_days,
                     prep_dir, read_json, require_gh, authored_searches, search_pulls, selection, stops_on_failure, WORK_LISTS,
                     write_raw_work)
 
@@ -103,8 +103,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Fetch the prep's person's work in the period from Jira and GitHub into their raw files.",
         epilog=OUTPUT, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     args = parser.parse_args(argv)
     with stops_on_failure():
         print(json.dumps(fetch(args.prep), ensure_ascii=False))

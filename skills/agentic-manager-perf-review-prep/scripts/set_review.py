@@ -8,7 +8,7 @@ import argparse
 import json
 import os
 
-from common import DATA, REVIEW_CONTENT, WORDS, prep_dir, read_json, review_content_problems, stdin_json, write_prep_file
+from common import add_prep_argument, DATA, REVIEW_CONTENT, WORDS, prep_dir, read_json, review_content_problems, stdin_json, write_prep_file
 
 INPUT = f"""Input, on stdin: what the review found, such as:
 
@@ -41,8 +41,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Record what the review of the prep's report found in its review_content.json.",
         epilog=INPUT, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     args = parser.parse_args(argv)
     value = stdin_json(INPUT)
     print(json.dumps(

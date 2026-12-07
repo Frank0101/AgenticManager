@@ -10,7 +10,7 @@ import argparse
 import json
 import os
 
-from common import FOLDER_NAME, NOTION_LIMIT, PERSON, calendar_weeks, prep_dir, read_json, script_command, submit_section, work_folder, write_task_file
+from common import add_prep_argument, FOLDER_NAME, NOTION_LIMIT, PERSON, calendar_weeks, prep_dir, read_json, script_command, submit_section, work_folder, write_task_file
 from reading import person_section, read_protocol
 
 ANSWER = """{"created": [
@@ -59,8 +59,7 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser(
         "start", help="write the task", description="write the task")
-    command.add_argument("--prep", required=True,
-                         help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(command)
     print(json.dumps(start(parser.parse_args(argv).prep), ensure_ascii=False))
 
 

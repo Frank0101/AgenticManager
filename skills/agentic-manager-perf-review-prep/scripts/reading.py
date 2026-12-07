@@ -14,7 +14,7 @@ import os
 from dataclasses import dataclass
 from typing import Callable
 
-from common import (FOLDER_NAME, DESCRIPTION_WORDS, MAX_DESCRIPTION_WORDS, PERSON, PROTOCOL, POINT_LIMITS, RAW_DIR, summary_help,
+from common import (add_prep_argument, here_document, newest, FOLDER_NAME, DESCRIPTION_WORDS, MAX_DESCRIPTION_WORDS, PERSON, PROTOCOL, POINT_LIMITS, RAW_DIR, summary_help,
                     SUMMARY_PARTS, VALUES, WEB_LINK, clear_folder, company_names, company_setting, days_between,
                     fill_protocol, is_point, json_text, latest_day, link_commands, newest_key, period_days, point_fields,
                     point_shape, prep_dir, read_json, script_command, stdin_json, submit_section, summary_problems,
@@ -89,8 +89,7 @@ def command_line(source, description, argv=None):
                    "when the judge's isn't needed")
     for name, help in (("start", start_help), ("submit", submit_help)):
         command = commands.add_parser(name, help=help, description=help)
-        command.add_argument("--prep", required=True,
-                             help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+        add_prep_argument(command)
         if name == "start" and source.until_today:
             command.add_argument("--until-today", action="store_true",
                                  help="read up to today, past the period's end, only to change a finished prep")
@@ -142,9 +141,9 @@ def submit(source, prep, answer, task=None):
     task; with nothing listed in any part, it records the empty summary
     instead. Returns the task and the judge's line, or the summary's path. Exits,
     writing nothing, with every problem and the answer's shape."""
-    parts = source.readers.parts(prep) if source.readers else {}
     if task is None:
         return submit_judge(source, prep, answer)
+    parts = source.readers.parts(prep) if source.readers else {}
     if task not in parts:
         raise SystemExit(
             f"{task!r} isn't a task of this prep: start printed them")
@@ -185,8 +184,7 @@ def input_help(source, task=None):
     a command to copy, in a quoted here-document: a part's, when `task` names
     one, else the judge's, and, with no task, a part's after it."""
     def shown(shape, command):
-        example = "\n".join(f"  {line}" for line in shape.splitlines())
-        return f"  python3 {source.script} submit --prep Jane-Doe_26-11-10{command} <<'END_OF_INPUT'\n{example}\n  END_OF_INPUT"
+        return here_document(f"python3 {source.script} submit --prep Jane-Doe_26-11-10{command}", shape, "  ")
     judge = (f"Input, on stdin, for the {source.what}:\n\n{shown(source.answer_shape, '')}\n\n"
              f"{summary_help('cites', 'the task lists them')}\n"
              + CITES_HELP.format(what=source.cites)
@@ -253,9 +251,7 @@ def order(summary):
     first, as the most recent of all, and each part's points by their latest
     dated evidence, those with none dated first: the order every list of the
     prep keeps."""
-    def newest(item):
-        return newest_key(item["date"])
-    return {part: sorted(({**point, "evidence": sorted(point["evidence"], key=newest, reverse=True)}
+    return {part: sorted(({**point, "evidence": newest(point["evidence"])}
                           for point in points),
                          key=lambda point: newest_key(latest_day(point["evidence"])), reverse=True)
             for part, points in summary.items()}

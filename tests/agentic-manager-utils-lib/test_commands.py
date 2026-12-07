@@ -42,6 +42,17 @@ class CommandsTest(unittest.TestCase):
                                                                "agentic-manager-utils-lib", "agentic_manager",
                                                                "extract_saved.py"))
 
+    def test_here_document(self):
+        # name: (indent, expected): the command and its input in a quoted
+        # here-document, every line after the indent.
+        text = '{"a": 1,\n "b": 2}'
+        cases = [("flush", "", "run <<'END_OF_INPUT'\n{\"a\": 1,\n \"b\": 2}\nEND_OF_INPUT"),
+                 ("indented", "  ", "  run <<'END_OF_INPUT'\n  {\"a\": 1,\n   \"b\": 2}\n  END_OF_INPUT")]
+        for name, indent, expected in cases:
+            with self.subTest(name):
+                self.assertEqual(commands.here_document(
+                    "run", text, indent), expected)
+
     def test_stdin_json(self):
         with mock.patch.object(sys, "stdin", io.StringIO('{"a": 1}')):
             self.assertEqual(commands.stdin_json("usage"), {"a": 1})

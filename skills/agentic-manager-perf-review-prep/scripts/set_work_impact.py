@@ -12,7 +12,7 @@ import argparse
 import json
 import os
 
-from common import (DATA, MAX_EARLIER_BULLETS, WORDS, WORK_IMPACT_CONTENT, by_recency, prep_dir, read_json, stdin_json,
+from common import (add_prep_argument, DATA, MAX_EARLIER_BULLETS, WORDS, WORK_IMPACT_CONTENT, by_recency, prep_dir, read_json, stdin_json,
                     work_evidence, work_impact_content_problems, write_prep_file)
 
 INPUT = f"""Input, on stdin: the initiatives, in any order, and the earlier work, such as:
@@ -73,8 +73,7 @@ def main(argv=None):
         description="Record the account of the person's work and its impact, in the period and earlier, in the "
         "prep's work_impact_content.json.",
         epilog=INPUT, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     args = parser.parse_args(argv)
     value = stdin_json(INPUT)
     print(json.dumps({"path": set_work_impact(

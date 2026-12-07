@@ -1,4 +1,4 @@
-"""Prepares everything a prep's report needs before its summaries are written: builds data.json, then the four briefs, then the tasks, in the order the report shows what they write: the one that writes the observations' recaps, the one that writes the step change, the one that weighs the company values and the one that writes the work and its impact, in the period and earlier.
+"""Prepares everything a prep's report needs before its agents write their parts: builds data.json, then the four briefs, then the tasks, in the order the report shows what they write: the one that writes the observations' recaps, the one that writes the step change, the one that weighs the company values and the one that writes the work and its impact, in the period and earlier.
 
 Everything the report is built from was gathered in the steps before, so
 what is left is the model, the briefs and the tasks. Each stays a module of
@@ -13,7 +13,7 @@ import json
 import os
 
 from build_data import build_data
-from common import (FOLDER_NAME, MAX_EARLIER_BULLETS, OBSERVATIONS_BRIEF, OBSERVATIONS_SHAPE, OBSERVATIONS_TASK, PROTOCOL,
+from common import (add_prep_argument, FOLDER_NAME, MAX_EARLIER_BULLETS, OBSERVATIONS_BRIEF, OBSERVATIONS_SHAPE, OBSERVATIONS_TASK, PROTOCOL,
                     STEP_CHANGE_BRIEF, STEP_CHANGE_SHAPE, STEP_CHANGE_TASK, VS_VALUES_BRIEF, VS_VALUES_SHAPE, VS_VALUES_TASK,
                     WORDS, WORK_IMPACT_BRIEF, WORK_IMPACT_SHAPE, WORK_IMPACT_TASK, agent_tasks, fill_protocol, link_commands,
                     prep_dir, script_command, read_json, submit_section, work_folder, write_task_file)
@@ -80,8 +80,7 @@ def main(argv=None):
         "tasks out, 'Task observations: <path>', 'Task step-change: <path>', 'Task vs-values: <path>' and 'Task "
         "work-impact: <path>'. With no "
         "previous feedback, the step change is recorded as null and has no task.")
-    parser.add_argument("--prep", required=True,
-                        help="the prep's folder, <Person>_<YY-MM-DD>, as init_prep.py printed it")
+    add_prep_argument(parser)
     args = parser.parse_args(argv)
     print(json.dumps(prepare(args.prep), ensure_ascii=False))
 

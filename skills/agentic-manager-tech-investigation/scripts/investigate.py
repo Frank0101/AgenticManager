@@ -16,12 +16,12 @@ import os
 import re
 import textwrap
 
-from common import (BLOCKED_BY, CONTENT, DESIGN_ORDER, FOLDER_NAME, LEDGER, SCOPE_QUESTION, TABLES,
+from common import (here_document, BLOCKED_BY, CONTENT, DESIGN_ORDER, FOLDER_NAME, LEDGER, SCOPE_QUESTION, TABLES,
                     clear_folder, ids, investigation_dir, plain, report_path, read_json, library_command, script_command,
                     stdin_json, stops_on_failure, submit_section, write_task,
                     topic_of, topic_words, work_folder, write_output_json)
 from init_investigation import init, usable_sources
-from ledger import (as_written, basis, brief, design_basis, depends_on, load, move_row, save, scope_decisions,
+from ledger import (source_lines, as_written, basis, brief, design_basis, depends_on, load, move_row, save, scope_decisions,
                     table_rows)
 from submissions import design_rows, submit_research, submit_scope, submit_design
 from finish_report import finish
@@ -334,7 +334,7 @@ def question_context(lines, ident):
             "than look again.", ""]
     out += [f"- {row[0]}: {plain(row[1])} (blocked by: {plain(row[BLOCKED_BY])})" for row in table_rows(lines, "gaps")] \
         or ["None."]
-    return out + ["", "## Sources already read", "", *sources_read(lines)]
+    return out + ["", "## Sources already read", "", *(source_lines(lines) or ["None yet."])]
 
 
 def design_row_lines(lines, cited):
@@ -346,13 +346,6 @@ def design_row_lines(lines, cited):
         out += [f"- {row[0]}: " + "; ".join(f"{column}: {plain(cell)}" for column, cell in zip(header[1:], row[1:]))
                 for row in table_rows(lines, name) if row[0] in cited]
     return out
-
-
-def sources_read(lines):
-    """One line for each source the ledger holds: its kind, reference,
-    revision and coverage."""
-    return [f"- {row[0]}: {plain(row[1])}; {as_written(lines, row[2])}; {plain(row[3])}; coverage: {plain(row[4])}"
-            for row in table_rows(lines, "sources")] or ["None yet."]
 
 
 def design_context(lines):
@@ -369,7 +362,7 @@ def design_context(lines):
         out += [f"- {row[0]}: " + "; ".join(plain(cell) for cell in row[1:]) for row in table_rows(lines, name)] \
             or ["None."]
     out += ["", "## Sources, with what was read of each",
-            "", *sources_read(lines)]
+            "", *(source_lines(lines) or ["None yet."])]
     current = design_rows(lines)
     if any(current.values()):
         out += ["", "## The current design, to change and submit again whole", "",
@@ -410,12 +403,11 @@ def input_help(task=None):
 def answer_help(name):
     """The shape of the answer to the task `name` and the command that
     submits it, as input_help() shows them."""
-    command = f"  {call()} submit --investigation {EXAMPLE_INVESTIGATION} --task {ANSWERED[name]}"
-    shape = textwrap.indent(answer_shape(name), "  ")
+    command = f"{call()} submit --investigation {EXAMPLE_INVESTIGATION} --task {ANSWERED[name]}"
     if name == "write":
         return (f"Input for --task write, the report's text, in a file passed with --input:\n\n"
-                f"{command} --input <your file>\n\nThe file holds:\n\n{shape}")
-    shown = f"Input, on stdin, for --task {name}:\n\n{command} <<'END_OF_INPUT'\n{shape}\n  END_OF_INPUT"
+                f"  {command} --input <your file>\n\nThe file holds:\n\n{textwrap.indent(answer_shape(name), '  ')}")
+    shown = f"Input, on stdin, for --task {name}:\n\n{here_document(command, answer_shape(name), '  ')}"
     if name == "research":
         shown += (f"\n\n{BLOCKED}\n\n"
                   + textwrap.indent(answer_shape("research-blocked"), "  "))

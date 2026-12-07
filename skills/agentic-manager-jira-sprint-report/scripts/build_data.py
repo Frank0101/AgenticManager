@@ -41,7 +41,7 @@ def build_data(report_dir):
     raw files disagree with each other or with Jira's sprint report."""
     raw_dir = os.path.join(report_dir, RAW_DIR)
     meta = read_json(os.path.join(raw_dir, META_FILE))
-    fields = (meta.get("flagged_field"), meta.get("story_points_field"))
+    fields = (meta["flagged_field"], meta["story_points_field"])
     sprint = read_json(os.path.join(raw_dir, SPRINT_FILE))
     sprint_id = str(sprint["id"])
     report = read_json(os.path.join(raw_dir, SPRINT_REPORT_FILE))
@@ -56,7 +56,7 @@ def build_data(report_dir):
         raise SystemExit("the sprint has no issues; nothing to report")
 
     status = sprint["state"].lower()
-    zone = report_timezone(meta.get("report_timezone"))
+    zone = report_timezone(meta["report_timezone"])
     previous = read_json(os.path.join(raw_dir, PREVIOUS_SPRINT_FILE))
     start = sprint_date(sprint.get("startDate"), zone)
     end = sprint_date(sprint.get("endDate"), zone)
@@ -139,8 +139,8 @@ def build_data(report_dir):
     data = {
         "sprint_id": sprint["id"],
         "sprint_name": sprint.get("name"),
-        "label": meta.get("label"),
-        "base_url": meta.get("base_url"),
+        "label": meta["label"],
+        "base_url": meta["base_url"],
         "sprint_status": status,
         "sprint_goal": goal,
         "sprint_start": start,

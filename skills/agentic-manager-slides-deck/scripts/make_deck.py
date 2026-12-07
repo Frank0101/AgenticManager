@@ -1,12 +1,11 @@
-"""Validates <deck>/slides.json field by field, with `problems`, and writes
-the deck's <Name>_Slides.html from it once it finds none.
+"""Validates <deck>/slides.json field by field, with `problems`, and builds
+the deck's <Name>_Slides.html from valid content.
 
 The page around the slides is fixed, and this module owns it: the slide's
 size, the dark page behind the slides, the toolbar with zoom and PDF export,
 the print rules that put one slide on each PDF page, and the scripts that zoom
 and draw the charts. slides.json holds only what needs judgment: the title,
-the deck's own CSS, each slide's HTML and the data of its charts and rings,
-which `problems` checks field by field.
+the deck's own CSS, each slide's HTML and the data of its charts and rings.
 """
 import html
 import itertools
