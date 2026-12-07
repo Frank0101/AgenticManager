@@ -4,7 +4,7 @@
 
 ## What to read
 
-The brief, at the path below, holds `sections`, what each agent wrote, by its task, each citing points by their ids and work items by their keys or links; the period's points, each with its id, source and when it was seen; `previous` and `self`, the previous feedback's and the self-reflection's points with their ids; and `items`, each work item an initiative cites. Where a claim rests on a work item and its title isn't enough to check it, open it: `{{jira_ticket}}`, such as `--key PROJ-123`, and `{{pull_request_number}}`, such as `gh pr view 12 --repo acme/billing --comments`.
+The brief, at the path below, holds `sections`, what each agent wrote, by its task, each citing points by their ids and work items by their keys or links; the period's points, each with its id, source and when it was seen; `previous` and `self`, the previous feedback's and the self-reflection's points with their ids; and `items`, each work item an initiative cites. Where a claim rests on a work item and its title isn't enough to check it, open it: `{{jira_ticket}}`, such as `--key PROJ-123`, and `{{pull_request_number}}`, such as `gh pr view 12 --repo acme/billing --comments`, and a Notion page with the Notion MCP's tool to read a page, which you may have to load first.
 
 {{saved}}
 

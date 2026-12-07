@@ -45,8 +45,8 @@ def fix(prep):
                  for finding in findings if finding["section"] == task]
         if found:
             review = ("## What a review found\n\nA review of the report found these problems in your answer, at "
-                      f"{os.path.join(folder, name)}. Start from that answer: fix each problem, by the rules above, "
-                      "and keep the rest as it is.\n\n" + "\n".join(f"- {text}" for text in found))
+                      f"{os.path.join(folder, name)}, which you read beside the brief. Start from that answer: fix "
+                      "each problem, by the rules above, and keep the rest as it is.\n\n" + "\n".join(f"- {text}" for text in found))
             tasks.append(write_task_file(work_folder(FOLDER_NAME, prep, task), task,
                                          section_task(prep, task, review)))
     return {"tasks": tasks}
