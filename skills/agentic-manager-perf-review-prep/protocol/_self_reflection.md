@@ -1,5 +1,7 @@
 The self-reflection only adds detail, such as a figure, the person's part or their view, to what other sources show. Never write anything that rests on the self-reflection alone. Cite each of its points you use, by its id, such as S-G1, and say a detail it gives as the person's: "saving about $300 a month, as Jane reports".
 
+Before you submit, so none is left out by mistake, go through every point of the self-reflection you haven't cited: where other sources show what it bears on and it adds to what you wrote, such as a figure, work it in. Considering every point never means using every point.
+
 ### Examples
 
 | Self-reflection                                                                                    | What to do                                        | Why                                                         |

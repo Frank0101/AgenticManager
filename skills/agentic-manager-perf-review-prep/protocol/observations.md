@@ -10,7 +10,7 @@ The report shows three parts: the context, what is going well and what to improv
 
 ## How to use the self-reflection
 
-In the rule below, other sources means a part's points.
+In the rules below, other sources means a part's points.
 
 {{self_reflection}}
 

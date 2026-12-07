@@ -23,7 +23,7 @@ In `earlier`, the earlier work the previous feedback names, or `[]` when `previo
 
 ## How to use the self-reflection
 
-In the rule below, other sources means a period point, an item or, for the earlier work, the previous feedback, and you cite the self-reflection's points in `evidence`, beside what else shows the work.
+In the rules below, other sources means a period point, an item or, for the earlier work, the previous feedback, and you cite the self-reflection's points in `evidence`, beside what else shows the work.
 
 {{self_reflection}}
 

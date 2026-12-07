@@ -10,7 +10,7 @@ In `values`, a line for each company value in the brief, each once: a dot and on
 
 ## How to use the self-reflection
 
-In the rule below, other sources means the period's points of going well and to improve, and you cite the self-reflection's points in the line's `evidence`.
+In the rules below, other sources means the period's points of going well and to improve, and you cite the self-reflection's points in the line's `evidence`.
 
 {{self_reflection}}
 
