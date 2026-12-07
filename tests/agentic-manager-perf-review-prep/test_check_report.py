@@ -58,7 +58,7 @@ class CheckReportTest(unittest.TestCase):
                   'rowspan="2">10–16'), "Notion pages"),
                  ("no Notion section", ("## Notion", "## Pages"),
                   "its Jira one and its Notion one"),
-                 ("no Feedback section", ("## Observations", "## Evidence"),
+                 ("no Observations section", ("## Observations", "## Evidence"),
                   "must have its Observations section"),
                  ("no Work and impact section", ("## Work and impact", "## Work"),
                   "then its Work and impact one"),
@@ -155,7 +155,13 @@ class CheckReportTest(unittest.TestCase):
                  ("a cell's chart replaced", (
                      '_charts/github_opened_over_time.svg" target="_blank"><img src="_charts/github_opened_over_time.svg"',
                      '_charts/other.svg" target="_blank"><img src="_charts/other.svg"'),
-                  "GitHub cell for opened")]
+                  "GitHub cell for opened"),
+                 ("an earlier bullet changed", (WORK_IMPACT_CONTENT["earlier"][0]["text"], "Jane did other things."),
+                  "Earlier work"),
+                 ("the earlier work's heading dropped",
+                  ("### Earlier work", ""), "Earlier work"),
+                 ("an earlier work's cited point changed", ("<td>Delivered the billing migration on time</td>",
+                                                            "<td>Delivered something else</td>"), "Earlier work")]
         for name, change, expected in cases:
             with self.subTest(name):
                 text = change(report) if callable(change) else report.replace(
@@ -167,29 +173,11 @@ class CheckReportTest(unittest.TestCase):
                 else:
                     self.assertIn(expected, problems)
 
-    def test_earlier_work(self):
-        # name: (a change to the report, expected in the problems, or None):
-        # the earlier work's bullets after a divider under their heading,
-        # after the period's evidence, then one fold of the points they cite.
+    def test_no_earlier_work(self):
+        # A report showing earlier work that work_impact_content.json doesn't
+        # hold is refused.
         report = make_report.render(PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
                                     WORK_IMPACT_CONTENT)
-        bullet = WORK_IMPACT_CONTENT["earlier"][0]["text"]
-        cases = [("as written", None, None),
-                 ("a bullet changed", (bullet, "Jane did other things."), "Earlier work"),
-                 ("the heading dropped", ("### Earlier work", ""), "Earlier work"),
-                 ("a cited point changed", ("<td>Delivered the billing migration on time</td>",
-                                            "<td>Delivered something else</td>"), "Earlier work")]
-        for name, change, expected in cases:
-            with self.subTest(name):
-                text = report.replace(
-                    change[0], change[1], 1) if change else report
-                problems = " ".join(check_report.report_problems(
-                    text, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
-                    WORK_IMPACT_CONTENT))
-                if expected is None:
-                    self.assertEqual(problems, "")
-                else:
-                    self.assertIn(expected, problems)
         self.assertIn("Earlier work", " ".join(check_report.report_problems(
             report, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
             NO_EARLIER_WORK_IMPACT)))

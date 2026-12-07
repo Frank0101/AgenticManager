@@ -97,9 +97,9 @@ MAX_DESCRIPTION_WORDS = 65
 # The limits the protocol's point rules give, filled from the above.
 POINT_LIMITS = {"point_words": POINT_WORDS, "max_values": MAX_VALUES}
 VALUES = "values"
-# A point's evidence links: a Slack message's address, or a note's file, by
-# its absolute path, which a Markdown preview opens where a file:// address
-# isn't.
+# A point's evidence links: a Slack message's address, or a note's file by
+# its absolute path, which the report links relative to its own folder, by
+# link_href().
 WEB_LINK = "https://"
 SUMMARY_HELP = "\n".join(
     f"  {part:<11} {meaning}, each point "
@@ -109,7 +109,7 @@ SUMMARY_HELP = "\n".join(
 # What the manager gives is one text each, summarised in the
 # same parts the same way, so only its file tells them apart: their current
 # feedback on the person; the other feedback the person got
-# in the period, such as 1:1s, OKRs or kudos, read with judgment, never
+# in the period, such as OKRs, feedback from other people or kudos, read with judgment, never
 # tracked as commitments; the previous feedback, usually the previous
 # official review, which the period is compared with; and the person's
 # self-reflection on the period. A text may say nothing of the person, or not
