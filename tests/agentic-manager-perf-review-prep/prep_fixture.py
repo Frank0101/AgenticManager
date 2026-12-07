@@ -256,14 +256,17 @@ SUMMARIES = {"manager": MANAGER_FEEDBACK, "other": OTHER_FEEDBACK, "previous": P
 # The agent's recaps of the three tables and its step change, and the
 # briefs it writes them from, worked out by hand from DATA: the work's main
 # focus, and each table's points in its order, with the values each names, its
-# source and when it was seen, and for the step change their ids and the
-# previous feedback.
+# source and when it was seen, and the self-reflection's points with their
+# ids, which the going well recap cites; and for the step change the points'
+# ids and the previous feedback.
 OBSERVATIONS_CONTENT = {
-    "going_well": "Jane has led the billing migration well and kept to its plan, explains outages to the teams around "
-                  "them and presented the migration to the wider team.",
-    "to_improve": "Jane flagged delays only when asked, many times, and should raise them early, sharing progress with "
-                  "the wider team more often.",
-    "context": "Jane moved to the payments team in the summer and is preparing a promotion case with the manager."}
+    "context": {"recap": "Jane moved to the payments team in the summer and is preparing a promotion case with the "
+                "manager.", "self": []},
+    "going_well": {"recap": "Jane has led the billing migration well and kept to its plan, growing into leading it, as "
+                   "Jane sees it, explains outages to the teams around them and presented the migration to the wider "
+                   "team.", "self": ["S-G1"]},
+    "to_improve": {"recap": "Jane flagged delays only when asked, many times, and should raise them early, sharing "
+                   "progress with the wider team more often.", "self": []}}
 # The design review is no longer raised; flagging delays, raised in
 # the previous feedback, still is; the migration held; and the move to
 # payments, a period context point, is new since it.
@@ -310,7 +313,9 @@ OBSERVATIONS_BRIEF = {"person": "Jane Doe", "values": VALUES,
                       "focus": {"github": [{"repo": "acme/billing", "prs": 1, "share": 100}],
                                 "jira": [{"key": "PROJ-1", "title": "Billing", "issues": 1, "share": 100}]},
                       **{part: [{key: value for key, value in point.items() if key != "id"} for point in STEP_CHANGE_BRIEF[part]]
-                          for part in ("going_well", "to_improve", "context")}}
+                          for part in ("going_well", "to_improve", "context")},
+                      "self": {"going_well": [{"id": "S-G1", "point": "Jane grew into leading the migration, as Jane sees "
+                                               "it"}], "to_improve": [], "context": []}}
 
 
 def temp_output(test):
@@ -338,11 +343,11 @@ def temp_output(test):
 # migration, whose latest evidence is G4, seen on 2 September, comes before
 # the retirement of the old billing, an issue created on 20 August; and the
 # brief it is written from, worked out by hand: the issues by epic, those
-# with none as one more group, the pull requests by repository and the
-# pages, each group by its latest item, then every point with its id, and
+# with none as one more group, the pull requests by repository, each item a
+# line, and the pages, each group by its latest item, then every point with its id, and
 # the two feedbacks' points; and the earlier work, from the previous
 # feedback, the self-reflection adding detail.
-BILLING_EVIDENCE = [f"{JIRA_BASE}/browse/PROJ-1", "https://github.com/acme/billing/pull/1",
+BILLING_EVIDENCE = ["PROJ-1", "acme/billing#1",
                     "https://www.notion.so/billing-plan", "G2", "G4", "S-G1"]
 EARLIER = [{"text": "Delivered the first billing migration on time, growing into leading it.",
             "evidence": ["P-G1", "S-G1"]}]
@@ -350,7 +355,7 @@ WORK_IMPACT_CONTENT = {"initiatives": [
     {"title": "Billing migration", "impact": "The payments team moved off the old billing system.", "paragraph": "Jane led the billing migration from its plan to its rollout, "
      "keeping to the plan the payments team relied on.", "evidence": BILLING_EVIDENCE},
     {"title": "Old billing retirement", "impact": "The old billing system began to wind down.", "paragraph": "Jane started retiring the old billing system.",
-     "evidence": [f"{JIRA_BASE}/browse/PROJ-13"]}], "earlier": EARLIER}
+     "evidence": ["PROJ-13"]}], "earlier": EARLIER}
 # The same with no earlier work, for a data.json with no previous feedback.
 NO_EARLIER_WORK_IMPACT = {**WORK_IMPACT_CONTENT, "earlier": []}
 # A work and impact that cites a point alone, for a data.json whose items
@@ -358,18 +363,11 @@ NO_EARLIER_WORK_IMPACT = {**WORK_IMPACT_CONTENT, "earlier": []}
 POINT_WORK_IMPACT = {"initiatives": [{"title": "Outages", "impact": "The teams around Jane understood the outage.", "paragraph": "Jane explained an outage's cause to the teams "
                                       "around them.", "evidence": ["G3"]}], "earlier": EARLIER}
 WORK_IMPACT_BRIEF = {"person": "Jane Doe",
-                     "epics": [{"key": "PROJ-1", "title": "Billing", "url": f"{JIRA_BASE}/browse/PROJ-1", "items": 1,
-                                "recent": [{"key": "PROJ-12", "title": "Migrate billing",
-                                            "url": f"{JIRA_BASE}/browse/PROJ-12", "status": "Done",
-                                            "date": "2026-09-01"}]},
-                               {"key": None, "title": None, "url": None, "items": 1,
-                                "recent": [{"key": "PROJ-13", "title": "Retire old billing",
-                                            "url": f"{JIRA_BASE}/browse/PROJ-13", "status": "In Progress",
-                                            "date": "2026-08-20"}]}],
-                     "pull_requests": [{"repo": "acme/billing", "search_url": DATA["github"]["repo_search_urls"]["acme/billing"],
-                                        "items": 1, "recent": [{"title": "Migrate billing",
-                                                                "url": "https://github.com/acme/billing/pull/1",
-                                                                "date": "2026-09-01"}]}],
+                     "epics": [{"key": "PROJ-1", "title": "Billing",
+                                "issues": ["PROJ-12 · Migrate billing · Done · 2026-09-01"]},
+                               {"key": None, "title": None,
+                                "issues": ["PROJ-13 · Retire old billing · In Progress · 2026-08-20"]}],
+                     "pull_requests": [{"repo": "acme/billing", "prs": ["#1 · Migrate billing · 2026-09-01"]}],
                      "notion": [{"title": "Billing plan", "url": "https://www.notion.so/billing-plan",
                                  "path": "Engineering / Billing", "date": "2026-08-16"}],
                      **{part: STEP_CHANGE_BRIEF[part] for part in ("going_well", "to_improve", "context")},

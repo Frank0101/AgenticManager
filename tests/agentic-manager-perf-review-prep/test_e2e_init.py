@@ -307,18 +307,21 @@ class ScriptsTest(unittest.TestCase):
         self.assertIn("observations_content.json is missing", out)
         self.assertIn("step_change_content.json is missing", out)
         self.assertIn("work_impact_content.json is missing", out)
-        # The work and its impact cites what the brief holds, by its link or
+        # The work and its impact cites what the brief holds, by its key or
         # id, the previous feedback's and the self-reflection's only beside the
         # period's, and its earlier work the previous feedback's points.
         self.assertEqual((work_brief["previous"]["going_well"][0]["id"], work_brief["self"]["going_well"][0]["id"]),
                          ("P-G1", "S-G1"))
-        epic = next(group["url"]
+        epic = next(group["key"]
                     for group in work_brief["epics"] if group["key"])
+        pr = f'{work_brief["pull_requests"][0]["repo"]}{work_brief["pull_requests"][0]["prs"][0].split(" · ")[0]}'
         initiative = {"title": "Billing", "impact": "Invoices moved to the new system.",
                       "paragraph": "Jane migrated the invoices."}
         earlier = {"text": "Delivered the earlier billing work on time.",
                    "evidence": ["P-G1", "S-G1"]}
         for evidence, bullet, expected in ((["https://example.test/elsewhere"], earlier, "which the brief doesn't hold"),
+                                           ([PR["url"]], earlier,
+                                            "a pull request by its repository and number"),
                                            (["P-G1", "S-G1"], earlier,
                                             "rests on no point or item of the period"),
                                            ([epic], {**earlier, "evidence": ["S-G1"]},
@@ -328,12 +331,12 @@ class ScriptsTest(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn(expected, err)
         self.run_ok(WORK_IMPACT_SCRIPT, "--prep", prep, stdin=json.dumps(
-            {"initiatives": [{**initiative, "evidence": [epic, PR["url"], "P-G1", "S-G1"]}], "earlier": [earlier]}))
+            {"initiatives": [{**initiative, "evidence": [epic, pr, "P-G1", "S-G1"]}], "earlier": [earlier]}))
         # Each part is recapped exactly when its table holds points.
-        content = {part: "Jane did well." if brief[part] else "" for part in (
+        content = {part: {"recap": "Jane did well." if brief[part] else "", "self": []} for part in (
             "going_well", "to_improve", "context")}
         code, _, err = self.run_script(OBSERVATIONS_SCRIPT, "--prep", prep, stdin=json.dumps(
-            {**content, "going_well": ""}))
+            {**content, "going_well": {"recap": "", "self": []}}))
         self.assertEqual(code, 1)
         self.assertIn("going_well is empty", err)
         self.run_ok(OBSERVATIONS_SCRIPT, "--prep",

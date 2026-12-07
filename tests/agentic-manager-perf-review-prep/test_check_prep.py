@@ -78,7 +78,7 @@ class CheckTest(unittest.TestCase):
                      **WORK_RAW["github"], "start": "2026-08-01"}}}, None, "data.json: the github raw file is for"),
                  ("no observations content", {"observations_content": None},
                   None, "missing observations_content.json"),
-                 ("observations content that breaks a rule", {"observations_content": {**OBSERVATIONS_CONTENT, "to_improve": ""}},
+                 ("observations content that breaks a rule", {"observations_content": {**OBSERVATIONS_CONTENT, "to_improve": {"recap": "", "self": []}}},
                   None, "observations_content.json: observations_content.json's to_improve is empty"),
                  ("no step change", {"step_change_content": None},
                   None, "missing step_change_content.json"),

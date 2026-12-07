@@ -45,17 +45,17 @@ class MakeBriefTest(unittest.TestCase):
         self.assertEqual([common.read_json(path) for path in make_brief.write_briefs(PREP)],
                          [OBSERVATIONS_BRIEF, STEP_CHANGE_BRIEF, WORK_IMPACT_BRIEF])
 
-    def test_a_group_lists_its_most_recent_items(self):
-        # A group holding more than RECENT_ITEMS items counts them all but
-        # lists only the most recent, the newest first.
+    def test_a_group_lists_every_item(self):
+        # A group lists every item, the newest first, each a line, however
+        # many it holds.
         prs = [{"repo": "acme/billing", "number": n, "title": f"Change {n}", "url": f"https://github.com/acme/billing/pull/{n}",
                 "date": f"2026-09-{n:02d}", "lines": 1, "files": 1} for n in range(1, 13)]
         data = {**DATA, "github": {**
                                    DATA["github"], "opened": [], "merged": prs}}
         group = make_brief.build_work_impact_brief(PERSON, data)[
             "pull_requests"][0]
-        self.assertEqual((group["items"], [pr["title"] for pr in group["recent"]]),
-                         (12, [f"Change {n}" for n in range(12, 2, -1)]))
+        self.assertEqual(group["prs"], [
+                         f"#{n} · Change {n} · 2026-09-{n:02d}" for n in range(12, 0, -1)])
 
 
 if __name__ == "__main__":

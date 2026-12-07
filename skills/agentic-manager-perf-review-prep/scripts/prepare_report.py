@@ -16,7 +16,7 @@ from common import (FOLDER_NAME, MAX_EARLIER_BULLETS, PROTOCOL,
                     OBSERVATIONS_SHAPE, OBSERVATIONS_TASK, WORDS, STEP_CHANGE_SHAPE, STEP_CHANGE_TASK, WORK_IMPACT_SHAPE,
                     WORK_IMPACT_TASK, fill_protocol, link_commands, script_command, read_json, submit_section, work_folder,
                     write_task_file)
-from make_brief import RECENT_ITEMS, write_briefs
+from make_brief import write_briefs
 from reading import person_section
 from set_step_change import set_step_change
 
@@ -49,7 +49,6 @@ def work_impact_task(prep, brief):
     how to submit."""
     # It may open the links the brief holds.
     return task_text(prep, WORK_IMPACT_TASK, {"work_impact_words": WORDS["work_impact"],
-                                              "recent_items": RECENT_ITEMS,
                                               "work_impact_line_words": WORDS["work_impact_line"],
                                               "earlier_work_words": WORDS["earlier_work"],
                                               "max_bullets": MAX_EARLIER_BULLETS, **link_commands()},

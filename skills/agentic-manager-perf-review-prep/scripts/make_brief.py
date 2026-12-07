@@ -1,12 +1,11 @@
-"""Writes a prep's three briefs from data.json: observations_brief.json, what the agent reads to write observations_content.json, its recap of what is going well, what to improve and the context, step_change_brief.json, what it reads to write step_change_content.json, the step change from the previous feedback, and work_impact_brief.json, what it reads to write work_impact_content.json, the person's work and its impact, in the period and earlier.
+"""Writes a prep's three briefs from data.json: observations_brief.json, what the agent reads to write observations_content.json, its recap of the context, what is going well and what to improve, step_change_brief.json, what it reads to write step_change_content.json, the step change from the previous feedback, and work_impact_brief.json, what it reads to write work_impact_content.json, the person's work and its impact, in the period and earlier.
 
 Like the report, each is a view of data.json, and holds only what its task
-needs. The recaps need the company values, which a recap may name, and the
+needs. The recaps need the company values, which a recap may name, the
 work's main focus, a measure of volume, not impact, as the tables order
-points by day, not weight. The step change
-needs the previous feedback and every point's id, so it cites points by id
-rather than retyping them; so does the work, with the self-reflection too,
-for the earlier work and the detail it adds.
+points by day, not weight, and the self-reflection's ids, to cite what they
+use of it. The step change needs every point's id, and the work the
+self-reflection's and the previous feedback's too, to cite them by id.
 """
 import argparse
 import json
@@ -16,12 +15,12 @@ from common import (OBSERVATIONS_BRIEF, DATA, OBSERVATION_HEADINGS, OBSERVATION_
                     VALUED_PARTS, VALUES, WORK_IMPACT_BRIEF, company_setting, prep_dir, read_json,
                     write_prep_file)
 
-# The most recent items a group of the work lists in the work and its
-# impact's brief, beside how many it holds: a person can have hundreds,
-# which would fill the agent's context and tell it little more than a
-# sample of their titles; data.json keeps them all, so any can still be
-# cited by its link.
-RECENT_ITEMS = 10
+# Each item of the work in the work and its impact's brief is one line, its
+# key, title, status for an issue, and day, and an epic or repository named
+# once over its items: a person can have well over a thousand, and the link
+# each would repeat is made from its key, which is how the agent cites and
+# opens it, so the brief lists every one of them in about half the room.
+ITEM_SEPARATOR = " · "
 
 
 def write_briefs(prep):
@@ -42,15 +41,18 @@ def build_brief(person, data, values):
     """The brief of the observations' recaps, from `person`, person.json,
     `data`, data.json, and `values`, the company's, each with its meaning:
     the person, the values, focus, the main focus of their pull requests and
-    of their resolved issues, each entry with its share, and each table's
-    points by period_entries(), without their ids, which no recap cites."""
+    of their resolved issues, each entry with its share, each table's
+    points by period_entries(), without their ids, which no recap cites, and
+    self, the self-reflection's points by feedback_entries(), with theirs,
+    which a recap cites."""
     return {"person": person["person"], "values": values,
             "focus": {"github": [{"repo": entry["repo"], "prs": entry["prs"], "share": entry["share"]}
                                  for entry in data["github"]["focus"]],
                       "jira": [{"key": entry["key"], "title": entry["title"], "issues": entry["issues"],
                                 "share": entry["share"]} for entry in data["jira"]["focus"]]},
             **{part: [{key: value for key, value in entry.items() if key != "id"} for entry in entries]
-               for part, entries in period_entries(data["observations"]).items()}}
+               for part, entries in period_entries(data["observations"]).items()},
+            "self": feedback_entries(data["self"])}
 
 
 def build_step_change_brief(person, data):
@@ -64,10 +66,12 @@ def build_step_change_brief(person, data):
 def build_work_impact_brief(person, data):
     """The brief of the work and its impact, from `person`, person.json, and
     `data`, data.json: the person; epics, the Jira issues they created or
-    resolved by epic, those with none as one more group, its key null;
-    pull_requests, theirs by repository; and notion, the pages they created,
-    each group by work_groups(), each page {title, url, path, date}, the last
-    day of the range it was found in, the most recent first; then each
+    resolved by epic, those with none as one more group, its key null, each
+    issue a line of its key, title, status and day; pull_requests, theirs by
+    repository, each a line of its number, title and day; each group by
+    work_groups(); and notion, the pages they created, each {title, url,
+    path, date}, the last day of the range it was found in, the most recent
+    first; then each
     table's points by period_entries(), with their ids; and previous and
     self, the previous feedback's and the self-reflection's points by
     feedback_entries()."""
@@ -79,18 +83,17 @@ def build_work_impact_brief(person, data):
                      "date": page["between"][1]} for page in data["notion"]["created"]),
                    key=lambda page: page["date"], reverse=True)
     return {"person": person["person"],
-            "epics": [{"key": key, "title": title, "url": url, **group}
-                      for (key, title, url), group in work_groups(
+            "epics": [{"key": key, "title": title, "issues": lines}
+                      for (key, title), lines in work_groups(
                           issues.values(),
                           lambda issue: (
-                              issue["epic"]["key"], issue["epic"]["title"], issue["epic"]["url"])
-                          if issue["epic"] else (None, None, None),
-                          lambda issue: {"key": issue["key"], "title": issue["title"], "url": issue["url"],
-                                         "status": issue["status"], "date": issue["date"]})],
-            "pull_requests": [{"repo": repo, "search_url": data["github"]["repo_search_urls"].get(repo), **group}
-                              for repo, group in work_groups(
+                              issue["epic"]["key"], issue["epic"]["title"])
+                          if issue["epic"] else (None, None),
+                          lambda issue: (issue["key"], issue["title"], issue["status"], issue["date"]))],
+            "pull_requests": [{"repo": repo, "prs": lines}
+                              for repo, lines in work_groups(
                                   prs.values(), lambda pr: pr["repo"],
-                                  lambda pr: {"title": pr["title"], "url": pr["url"], "date": pr["date"]})],
+                                  lambda pr: (f'#{pr["number"]}', pr["title"], pr["date"]))],
             "notion": pages, **period_entries(data["observations"]),
             "previous": feedback_entries(data["previous"]), "self": feedback_entries(data["self"])}
 
@@ -102,16 +105,15 @@ def feedback_entries(feedback):
                                           for part, points in feedback.items()}
 
 
-def work_groups(items, group_of, shown):
-    """[(group, {items, recent})]: `items`, each once, by `group_of`, each
-    group with how many items it holds and its RECENT_ITEMS most recent, each
-    as `shown` gives it, the most recent first; the groups by their latest
-    item, the most recent first."""
+def work_groups(items, group_of, cells):
+    """[(group, lines)]: `items`, each once, by `group_of`, each group's
+    items the most recent first, each a line of its `cells` joined by
+    ITEM_SEPARATOR; the groups by their latest item, the most recent first."""
     groups = {}
     for item in sorted(items, key=lambda item: item["date"], reverse=True):
-        groups.setdefault(group_of(item), []).append(item)
-    return [(group, {"items": len(found), "recent": [shown(item) for item in found[:RECENT_ITEMS]]})
-            for group, found in groups.items()]
+        groups.setdefault(group_of(item), []).append(
+            ITEM_SEPARATOR.join(str(cell or "") for cell in cells(item)))
+    return list(groups.items())
 
 
 def period_entries(observations):
@@ -131,7 +133,7 @@ def period_entries(observations):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Write the prep's briefs from data.json: observations_brief.json, the points of each table of "
-        "observations, going well, to improve and context, which the agent recaps in observations_content.json, "
+        "observations, context, going well and to improve, with the self-reflection's points, which the agent recaps in observations_content.json, "
         "step_change_brief.json, those points with their ids and the previous feedback, which it compares in "
         "step_change_content.json, and work_impact_brief.json, the person's work by epic, repository and page, "
         "with those points, the previous feedback's and the self-reflection's, from which it writes "

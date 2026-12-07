@@ -41,14 +41,14 @@ class MakeReportTest(unittest.TestCase):
             report, DATA, SUMMARIES, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT), [])
 
     def test_work_impact_section(self):
-        # First, after the period: its heading marked as the agent's, its
+        # After the Observations: its heading marked as the agent's, its
         # subtitle, each initiative's title over its impact line and paragraph, in the order
         # recorded, then, folded, each one's evidence in the order it cites
         # it, as the observations' tables: an item's title, kind and link by
         # its key, a point's text, source and references.
         report = make_report.render(
             PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT)
-        self.assertIn(f"Period: 10/08/2026 to 10/11/2026\n\n## {common.ai_marked('Work and impact')}\n\n"
+        self.assertIn(f"</details>\n\n## {common.ai_marked('Work and impact')}\n\n"
                       f"{common.WORK_IMPACT_SUBTITLE}\n\n### In the period\n\n#### Billing migration\n\n"
                       "*The payments team moved off the old billing system.*\n\nJane led the billing migration",
                       report)
@@ -94,30 +94,35 @@ class MakeReportTest(unittest.TestCase):
         # table folded with how many points it holds, a divider apart from the
         # next part: each point with its source and references, each
         # evidence's source and day, linked, the most recent first, the
-        # feedbacks' undated first; a part with none, its heading alone.
+        # feedbacks' undated first, then the self-reflection's points the
+        # recap cites; a part with none, its heading alone.
         report = make_report.render(
             PERSON, DATA, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, WORK_IMPACT_CONTENT)
         self.assertIn(
-            f'### {common.ai_marked("Going well")}\n\n{OBSERVATIONS_CONTENT["going_well"]}\n\n'
-            '<details><summary>Details (4 points)</summary>\n\n<table width="100%" style="font-size:75%">\n'
+            f'### {common.ai_marked("Going well")}\n\n{OBSERVATIONS_CONTENT["going_well"]["recap"]}\n\n'
+            '<details><summary>Details (5 points)</summary>\n\n<table width="100%" style="font-size:75%">\n'
             f'<tr valign="top"><th width="70%">{common.ai_marked("Point")}</th><th width="10%">Source</th>'
             '<th width="20%">References</th></tr>\n'
             '<tr valign="top"><td>Has led the billing migration well since May</td><td>Manager feedback</td>'
             '<td>–</td></tr>\n'
             '<tr valign="top"><td>Agreed to own the billing migration and has kept to its plan</td>'
             '<td>Other feedback</td><td>–</td></tr>\n'
+            '<tr valign="top"><td>Jane grew into leading the migration, as Jane sees it</td>'
+            '<td>Self-reflection</td><td>–</td></tr>\n'
             "<tr valign=\"top\"><td>Explained the outage&#x27;s cause in the incident channel, and colleagues thanked "
             'them</td><td>Slack</td><td><a href="https://acme.slack.com/archives/C1/p1">Slack 3 Sep</a></td></tr>\n'
             '<tr valign="top"><td>Presented the migration to the wider team</td><td>Manager\'s notes</td>'
             '<td><a href="../../../journals/2026_09_02.md">Journal 2 Sep</a></td></tr>\n</table>\n\n</details>'
             '\n\n---\n\n### To improve', report)
         self.assertNotIn("#### ", report.split("## Observations")[
-                         1].split("## Step change")[0])
+                         1].split("## Work and impact")[0])
         self.assertIn('<a href="../../../journals/2026_10_01.md">Journal 1 Oct</a>, '
                       '<a href="../../../journals/2026_08_20.md">Journal 20 Aug</a>', report)
-        # Context last: its point, source and references, a
-        # page's undated evidence named by its title.
-        self.assertIn('</details>\n\n---\n\n### Context', report)
+        # First, after the period, the Observations, under its subtitle, the
+        # script's, unmarked, Context first: its point, source and
+        # references, a page's undated evidence named by its title.
+        self.assertIn(f"Period: 10/08/2026 to 10/11/2026\n\n## Observations\n\n{common.OBSERVATIONS_SUBTITLE}\n\n"
+                      f"### {common.ai_marked('Context')}", report)
         self.assertIn(
             f'<tr valign="top"><th width="70%">{common.ai_marked("Point")}</th><th width="10%">Source</th>'
             '<th width="20%">References</th></tr>\n<tr valign="top">'
@@ -128,17 +133,11 @@ class MakeReportTest(unittest.TestCase):
             with self.subTest(part):
                 empty = {**DATA, "observations": {**
                                                   DATA["observations"], part: []}, "previous": None}
-                self.assertIn(f"### {heading}\n\n" + ("---" if part != "context" else "## Step change"),
+                self.assertIn(f"### {heading}\n\n" + ("---" if part != "to_improve" else "## Work and impact"),
                               make_report.render(PERSON, empty, REPORT_FOLDER, OBSERVATIONS_CONTENT, None, NO_EARLIER_WORK_IMPACT))
-        # The Observations after the work and its impact, under its subtitle,
-        # the script's, unmarked, its Point column marked as the agent's.
-        self.assertIn(
-            "</details>\n\n## Observations\n\n*What the current manager feedback, the period's "
-            "other feedback, the manager's notes and Slack show.*\n\n"
-            f"### {common.ai_marked('Going well')}", report)
 
     def test_step_change_section(self):
-        # A section of its own after the Observations: its heading, marked as
+        # A section of its own after the work and its impact: its heading, marked as
         # the agent's, its subtitle, the script's, unmarked, its summary, then its table folded with how many rows it
         # holds, in small type, its Change column marked: by change, in
         # STEP_CHANGES' order, then by the previous point's order, one with
@@ -232,12 +231,13 @@ class MakeReportTest(unittest.TestCase):
                      "other": {"going_well": [{"point": "Kept to the plan", "values": ["Ownership"]}],
                                "to_improve": [{"point": "Raise risks", "values": ["Teamwork"]}],
                                "context": ["Preparing a promotion case"]},
-                     "previous": empty, "notes": empty, "slack": empty}
+                     "previous": empty, "self": empty, "notes": empty, "slack": empty}
         data = {
             **DATA, "observations": build_data.observations(summaries), "previous": None}
-        content = {"going_well": "Jane led the migration and kept to the plan.",
-                   "to_improve": "Jane could share progress and raise risks.",
-                   "context": "Jane is back from leave and preparing a promotion case."}
+        content = {part: {"recap": recap, "self": []} for part, recap in (
+            ("going_well", "Jane led the migration and kept to the plan."),
+            ("to_improve", "Jane could share progress and raise risks."),
+            ("context", "Jane is back from leave and preparing a promotion case."))}
         # The work cites a point this data.json holds.
         work_impact = {"initiatives": [
             {**POINT_WORK_IMPACT["initiatives"][0], "evidence": ["G1"]}], "earlier": []}

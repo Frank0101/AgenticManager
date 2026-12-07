@@ -1,15 +1,15 @@
 # Write the person's work and its impact
 
-{{sources}} The report opens with what you write, as a calibration starts from it: what the person worked on in the period and with what impact, before any feedback, then a short list of their earlier work, as the previous feedback recalls it, for a review that looks back beyond the period.
+{{sources}} The report shows what you write after the observations: what the person worked on in the period and with what impact, then a short list of their earlier work, as the previous feedback recalls it, for a review that looks back beyond the period.
 
 ## What to read
 
-The brief, at the path below, holds every point of the period: the manager's feedback, the other feedback, the notes and Slack, and the person's work: their issues by epic and pull requests by repository, the most recent group first, each group with how many it holds and its {{recent_items}} most recent, and every page they created; then `previous`, the previous feedback's points, and `self`, the person's self-reflection's, each with its id, or null when there is none. Start from it: the points say what the work meant to others and how it went, the titles what it was. When it is too long to read at once, read it in parts, all of it. Then, for the main initiatives only, open its links, in this order:
+The brief, at the path below, holds every point of the period: the manager's feedback, the other feedback, the notes and Slack, and the person's work: every issue they created or resolved, by epic, and every pull request they opened or merged, by repository, the most recent group first, each item a line of its key or number, title, an issue's status and its day, the most recent first, and every page they created; then `previous`, the previous feedback's points, and `self`, the person's self-reflection's, each with its id, or null when there is none. Start from it: the points say what the work meant to others and how it went, the titles what it was. When it is too long to read at once, read it in parts, all of it. Then, for the main initiatives only, open what it lists, in this order:
 
-1. Jira issues and epics, then GitHub pull requests, which say what the person did, where the brief isn't enough to tell: `{{jira_ticket}}`, such as `--key PROJ-123`, and `{{pull_request}}`.
+1. Jira issues and epics, then GitHub pull requests, which say what the person did, where the brief isn't enough to tell: `{{jira_ticket}}`, such as `--key PROJ-123`, and `{{pull_request_number}}`, such as `gh pr view 12 --repo acme/billing --comments`.
 2. Notion pages, which say why the work was done and its impact on the business, such as a proposal, a plan or a decision record: always the pages the person created for a main initiative, and those the issues and epics you read link to where you need them. Use the Notion MCP's tool to read a page, which you may have to load first.
 
-Open only what the brief links to, or what an item you read from it links to.
+Open only what the brief lists, or what an item you read from it links to.
 
 {{saved}}
 
@@ -23,7 +23,7 @@ In `earlier`, the earlier work the previous feedback names, or `[]` when `previo
 
 ## How to use the self-reflection
 
-The self-reflection only adds detail, such as a figure or the person's part, to work something else shows: a period point, an item or, for the earlier work, the previous feedback. Never write work, or a claim, that rests on the self-reflection alone. Cite each of its points you use, by its id, such as S-G1, beside what else shows the work, and say a detail it gives as the person's: "saving about $300 a month, as Jane reports".
+{{self_reflection}} Here the other sources are a period point, an item or, for the earlier work, the previous feedback: cite the self-reflection's points in `evidence`, beside what else shows the work.
 
 ## How to write an initiative
 
@@ -33,7 +33,7 @@ The self-reflection only adds detail, such as a figure or the person's part, to 
 - Read every point about an initiative's work before you write it, those of what to improve, such as delays, few updates or unclear outcomes, as much as those of what went well, and say whose view each is: state what the points say, not a verdict.
 - Be conservative: claim no more than what you read shows. A title says only what an item is, so a claim that rests on a title alone says no more than that the person wrote it or did it; to say more, open it.
 - Claim a share of the work, such as "most of" or "much of", only when a source states it, such as a feedback saying the person did most of an epic's stories: the brief holds the person's own items, not the whole, so a count can't show a share.
-- Cite in `evidence` every point and item the line and the paragraph rest on: a point by its id, such as G3, and an issue, epic, pull request or page by its link, as the brief gives it; a page you reached through an item is cited by that item. A group's search link isn't an item: cite the items of the group they rest on. The report shows them in a table under each initiative, so the line and the paragraph name no id and no link.
+- Cite in `evidence` every point and item the line and the paragraph rest on: a point by its id, such as G3, an issue or epic by its key, such as PROJ-123, a pull request by its repository and number, such as acme/billing#12, and a page by its link; a page you reached through an item is cited by that item. The report shows them in a table under each initiative, so the line and the paragraph name no id and no link.
 - Write about {{work_impact_line_words}} words for the impact line and {{work_impact_words}} for the paragraph, fewer when the evidence is thin: never pad.
 - {{style}}
 

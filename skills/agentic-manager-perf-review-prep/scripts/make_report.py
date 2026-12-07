@@ -1,4 +1,4 @@
-"""Writes a prep's report, <Person>_Review_Prep.md, from data.json, work_impact_content.json, observations_content.json and step_change_content.json: the person's work and its impact, in the period and earlier, then the observations, going well, to improve and the context, each table under its recap, then the step change from the previous feedback, its table under its summary, then the person's GitHub, Jira and Notion figures.
+"""Writes a prep's report, <Person>_Review_Prep.md, from data.json, work_impact_content.json, observations_content.json and step_change_content.json: the observations, the context, going well and to improve, each table under its recap, then the person's work and its impact, in the period and earlier, then the step change from the previous feedback, its table under its summary, then the person's GitHub, Jira and Notion figures.
 
 Every figure is one of data.json's facts, and every link one of its search
 addresses, so the report can't count differently from the model; the charts
@@ -23,12 +23,12 @@ def write_report(prep, person, data, observations_content, step_change_content, 
 # The report.
 
 def render(person, data, folder, observations_content, step_change_content, work_impact_content):
-    """The report's text: the person and the period, then their work and its
-    impact, `work_impact_content`, work_impact_content.json, in the period
-    and earlier, as a calibration starts from it, then the Observations,
-    under OBSERVATIONS_SUBTITLE, what is going well, what to improve and the
-    context, each recapped as
-    `observations_content`, observations_content.json, says, then the step change, `step_change_content`,
+    """The report's text: the person and the period, then the Observations,
+    under OBSERVATIONS_SUBTITLE, the context, what is going well and what to
+    improve, each recapped as
+    `observations_content`, observations_content.json, says, then their work
+    and its impact, `work_impact_content`, work_impact_content.json, in the
+    period and earlier, then the step change, `step_change_content`,
     step_change_content.json, these first, as what the review is about, a note
     they cite linked relative to `folder`, the report's, then
     their GitHub work and their Jira work, each its main focus,
@@ -38,10 +38,11 @@ def render(person, data, folder, observations_content, step_change_content, work
     while tickets grow more generic."""
     return "\n".join([f"# {person['person']}: performance review prep", "",
                       f"Period: {shown(person['start'], person['end'])}", "",
+                      "## Observations", "", OBSERVATIONS_SUBTITLE, "",
+                      *observations_section(data, folder,
+                                            observations_content), "",
                       *work_impact_section(work_impact_content,
-                                           data, folder), "", "## Observations", "",
-                      OBSERVATIONS_SUBTITLE, "", *observations_section(data["observations"],
-                                                                       folder, observations_content), "",
+                                           data, folder), "",
                       *step_change_section(step_change_content, data["observations"],
                                            data["previous"], folder),
                       "", "## GitHub", "",
@@ -50,6 +51,35 @@ def render(person, data, folder, observations_content, step_change_content, work
                       *focus_section(data["jira"]), "", *
                       jira_section(data["jira"]), "", "## Notion", "",
                       *notion_section(data["notion"])]) + "\n"
+
+
+def observations_section(data, folder, observations_content):
+    """The Observations section's lines: for each part of OBSERVATION_HEADINGS,
+    a divider apart from the one before, its heading, marked as the agent's
+    when it holds points, then its recap, `observations_content`'s, with
+    its points, in `data`, data.json, folded under it, in small
+    type, the most recent first, each with its source and its reference, –
+    for a feedback, which has none, or a reading's evidence, the most recent
+    first, each linked to its note or message relative to `folder`; the
+    self-reflection's points the recap cites, in its order, after the
+    undated points, as a feedback's has no day."""
+    heads = table_heads(
+        ((ai_marked("Point"), 70), ("Source", 10), ("References", 20)))
+    selfs = feedback_points(data["self"]) if data["self"] else {}
+    lines = []
+    for part, heading in OBSERVATION_HEADINGS.items():
+        points = data["observations"][part]
+        lines += [*(["", "---", ""] if lines else []),
+                  f"### {ai_marked(heading)}" if points else f"### {heading}"]
+        if points:
+            undated = sum(1 for point in points if not point["date"])
+            rows = [*(point_cells(point, folder) for point in points[:undated]),
+                    *(feedback_cells(selfs[cite][1]["point"], "self")
+                      for cite in observations_content[part]["self"]),
+                    *(point_cells(point, folder) for point in points[undated:])]
+            lines += ["", observations_content[part]["recap"].strip(), "", *
+                      folded(details_text(len(rows)), heads, rows)]
+    return lines
 
 
 def work_impact_section(work_impact_content, data, folder):
@@ -72,8 +102,7 @@ def work_impact_section(work_impact_content, data, folder):
         if key in points:
             return point_cells(points[key][1], folder)
         if item["kind"] == "point":
-            return (f'<td>{esc(item["title"])}</td><td>{CITED_FEEDBACKS[item["source"]]}</td>'
-                    '<td>–</td>')
+            return feedback_cells(item["title"], item["source"])
         return (f'<td>{esc(item["title"])}</td><td>{WORK_KINDS[item["kind"]]}</td>'
                 f'<td><a href="{esc(item["link"])}">{esc(item["key"])}</a></td>')
     heads = table_heads(
@@ -101,28 +130,6 @@ def folded(summary, heads, rows):
     return [f"<details><summary>{summary}</summary>", "", *html_table(heads, *rows, small=True), "", "</details>"]
 
 
-def observations_section(observations, folder, observations_content):
-    """The Observations section's lines: for each part of OBSERVATION_HEADINGS,
-    a divider apart from the one before, its heading, marked as the agent's
-    when it holds points, then its recap, `observations_content`'s, with
-    its points, `observations`', data.json's, folded under it, in small
-    type, the most recent first, each with its source and its reference, –
-    for a feedback, which has none, or a reading's evidence, the most recent
-    first, each linked to its note or message relative to `folder`."""
-    heads = table_heads(
-        ((ai_marked("Point"), 70), ("Source", 10), ("References", 20)))
-    lines = []
-    for part, heading in OBSERVATION_HEADINGS.items():
-        points = observations[part]
-        lines += [*(["", "---", ""] if lines else []),
-                  f"### {ai_marked(heading)}" if points else f"### {heading}"]
-        if points:
-            rows = [point_cells(point, folder) for point in points]
-            lines += ["", observations_content[part].strip(), "", *
-                      folded(details_text(len(rows)), heads, rows)]
-    return lines
-
-
 def table_heads(columns):
     """A table's row of headings, each of `columns`, (heading, width as a
     percentage)."""
@@ -133,6 +140,12 @@ def point_cells(point, folder):
     """A period point's cells: its text, its source and its reference()."""
     return (f'<td>{esc(point["point"])}</td><td>{OBSERVATION_SOURCES[point["source"]]}</td>'
             f'<td>{reference(point, folder)}</td>')
+
+
+def feedback_cells(text, source):
+    """The cells of a point of the previous feedback or of the self-reflection,
+    `source`: its text, its source and –, as it has no reference."""
+    return f'<td>{esc(text)}</td><td>{CITED_FEEDBACKS[source]}</td><td>–</td>'
 
 
 def reference(point, folder):

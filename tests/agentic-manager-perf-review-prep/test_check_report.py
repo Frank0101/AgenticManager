@@ -59,9 +59,9 @@ class CheckReportTest(unittest.TestCase):
                  ("no Notion section", ("## Notion", "## Pages"),
                   "its Jira one and its Notion one"),
                  ("no Feedback section", ("## Observations", "## Evidence"),
-                  "then its Observations one"),
+                  "must have its Observations section"),
                  ("no Work and impact section", ("## Work and impact", "## Work"),
-                  "must have its Work and impact section"),
+                  "then its Work and impact one"),
                  ("the Work and impact heading unmarked", (f"## {common.ai_marked('Work and impact')}",
                                                            "## Work and impact"), "heading marked as the agent's"),
                  ("the Work and impact subtitle changed", ("the most recent first.*", "the oldest first.*"),
@@ -75,13 +75,16 @@ class CheckReportTest(unittest.TestCase):
                  ("an evidence's link changed", ('href="https://www.notion.so/billing-plan">Notion page</a>',
                                                  'href="https://www.notion.so/other">Notion page</a>'),
                   "Work and impact evidence"),
-                 ("no Observations subtitle", ("*What the current manager feedback, the period's other feedback, the "
-                                               "manager's notes and Slack show.*\n\n", ""),
+                 ("no Observations subtitle", (f"{common.OBSERVATIONS_SUBTITLE}\n\n", ""),
                   "Observations must start with its subtitle"),
-                 ("the Observations subtitle changed", ("and Slack show.*", "and Slack show, by value.*"),
+                 ("the Observations subtitle changed", ("self-reflection adds.*", "self-reflection adds, by value.*"),
                   "Observations must start with its subtitle"),
-                 ("a point count changed", ("Details (4 points)",
-                  "Details (5 points)"), "Going well points"),
+                 ("a point count changed", ("Details (5 points)",
+                  "Details (6 points)"), "Going well points"),
+                 ("a cited self-reflection point's source changed",
+                  ("as Jane sees it</td><td>Self-reflection</td><td>–</td></tr>\n<tr valign=\"top\"><td>Explained",
+                   "as Jane sees it</td><td>Other feedback</td><td>–</td></tr>\n<tr valign=\"top\"><td>Explained"),
+                  "Going well points"),
                  ("a manager feedback point's source changed", ("<td>Manager feedback</td>", "<td>Other feedback</td>"),
                   "Going well points"),
                  ("a manager feedback point dropped", ("Has led the billing migration well since May", "Has led it well"),
@@ -89,7 +92,7 @@ class CheckReportTest(unittest.TestCase):
                  ("a point's text changed", in_observations("Presented the migration",
                                                             "Presented the plan"), "Going well points"),
                  ("a point's source changed",
-                  (">Slack<", ">Other feedback<"), "Going well points"),
+                  (">Slack<", ">Other feedback<"), "Context points"),
                  ("a reference changed", in_observations("<td>Agreed to own the billing migration and has kept to its "
                                                          "plan</td><td>Other feedback</td><td>–</td>",
                                                          "<td>Agreed to own the billing migration and has kept to its "
@@ -200,8 +203,8 @@ class CheckReportTest(unittest.TestCase):
         data = {**DATA, "jira": {**DATA["jira"],
                                  "created": [*DATA["jira"]["created"], epic]}}
         self.assertEqual(
-            (common.work_evidence(data)[epic["url"]]["kind"],
-             common.work_evidence(data)[epic["url"]]["date"]), ("epic", "2026-10-01"))
+            (common.work_evidence(data)[epic["key"]]["kind"],
+             common.work_evidence(data)[epic["key"]]["date"]), ("epic", "2026-10-01"))
         report = make_report.render(PERSON, data, REPORT_FOLDER, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT,
                                     WORK_IMPACT_CONTENT)
         # The Jira figures aren't recounted for the added issue: only the

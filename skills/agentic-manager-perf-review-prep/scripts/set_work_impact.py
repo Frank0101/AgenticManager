@@ -1,4 +1,4 @@
-"""Records the account of a prep's person's work and its impact in its work_impact_content.json, which the report shows first: a paragraph for each initiative of the period, then the earlier work.
+"""Records the account of a prep's person's work and its impact in its work_impact_content.json, which the report shows after the observations: a paragraph for each initiative of the period, then the earlier work.
 
 It is checked against data.json, every point and item it cites, before
 anything is written, by the rule the final check applies, so a citation
@@ -22,8 +22,7 @@ INPUT = f"""Input, on stdin: the initiatives, in any order, and the earlier work
     {{"title": "Billing migration",
      "impact": "One line on the initiative's impact: what it is for, its value, and what changed.",
      "paragraph": "One paragraph on the person's part in it: what they did and how it went.",
-     "evidence": ["G3", "https://acme.atlassian.net/browse/PROJ-1",
-                  "https://github.com/acme/billing/pull/1", "https://www.notion.so/billing-plan"]}}],
+     "evidence": ["G3", "PROJ-1", "acme/billing#1", "https://www.notion.so/billing-plan"]}}],
    "earlier": [
     {{"text": "Built the first billing service, credited for a smooth launch.",
      "evidence": ["P-G1", "S-G2"]}}]}}
@@ -39,9 +38,10 @@ INPUT = f"""Input, on stdin: the initiatives, in any order, and the earlier work
                 the evidence is thin, naming no id
     evidence    what it rests on, each once, at least one: a point by its id,
                 a period one, such as G3, or the previous feedback's or the
-                self-reflection's, such as P-G1 or S-G1, or a Jira issue or
-                epic, a pull request or a Notion page by its link, as the
-                brief gives it; at least one of the period's
+                self-reflection's, such as P-G1 or S-G1, a Jira issue or epic
+                by its key, such as PROJ-1, a pull request by its repository
+                and number, such as acme/billing#1, or a Notion page by its
+                link; at least one of the period's
 
   earlier       [] with no previous feedback; else up to {MAX_EARLIER_BULLETS}, each:
     text        the earlier work, as the previous feedback says it, a sentence

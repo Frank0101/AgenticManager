@@ -40,7 +40,8 @@ class FinishReportTest(unittest.TestCase):
                  ("the work and its impact breaking a rule",
                   {"work_impact_content": {"initiatives": [], "earlier": []}}, "with at least one initiative"),
                  ("a recap breaking a rule",
-                  {"observations_content": {**OBSERVATIONS_CONTENT, "going_well": ""}},
+                  {"observations_content": {**OBSERVATIONS_CONTENT,
+                                            "going_well": {"recap": "", "self": []}}},
                   "going_well is empty"),
                  ("the step change breaking a rule", {"step_change_content": {**STEP_CHANGE_CONTENT, "rows": []}},
                   "step_change_content.json has no row for P-I1, P-I2")]

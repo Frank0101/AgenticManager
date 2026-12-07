@@ -198,15 +198,18 @@ PAGES_HEADING = "Pages created"
 # The Observations section: under its heading, OBSERVATIONS_SUBTITLE, the
 # script's, so not marked as the agent's, then each part, by its heading, in
 # order, its points, the most recent first, folded under the agent's recap
-# of them. The recap and the table leave the company values out, though the
+# of them, with the self-reflection's points the recap cites after the
+# undated ones: the self-reflection only adds detail to what the period's
+# points show, so a reader sees which of its points the recap rests on, and
+# no other. The recap and the table leave the company values out, though the
 # points keep them, for a section on the values to come. Each point's
 # source, by the summary file it comes from, as the report names it; and
 # what a reading's reference names, by its source, beside the day it was
 # seen on, or a page, which has no day, by its title.
-OBSERVATION_HEADINGS = {"going_well": "Going well",
-                        "to_improve": "To improve", "context": "Context"}
+OBSERVATION_HEADINGS = {"context": "Context", "going_well": "Going well",
+                        "to_improve": "To improve"}
 OBSERVATIONS_SUBTITLE = ("*What the current manager feedback, the period's other feedback, the manager's notes and "
-                         "Slack show.*")
+                         "Slack show, with the detail the self-reflection adds.*")
 OBSERVATION_SOURCES = {"manager": "Manager feedback", "other": "Other feedback",
                        "notes": "Manager's notes", "slack": "Slack"}
 REFERENCE_NAMES = {"notes": "Journal", "slack": "Slack"}
@@ -222,8 +225,8 @@ SUMMARY_FILES = {**FEEDBACK_FILES, "notes": NOTES, "slack": SLACK}
 POINT_IDS = {"going_well": "G", "to_improve": "I", "context": "C"}
 PREVIOUS_ID = "P-"
 SELF_ID = "S-"
-# How the work's evidence names the two feedbacks it may cite, which the
-# observations don't show.
+# How the report names the two feedbacks' points: the work cites both, the
+# observations the self-reflection's.
 CITED_FEEDBACKS = {"previous": "Previous feedback", "self": "Self-reflection"}
 # A point's id written in a text, which only the rows' evidence may hold: the
 # report shows a cited point by its text, so an id in a summary means nothing.
@@ -244,8 +247,11 @@ STEP_CHANGES = {"improved": "Improved", "still_to_improve": "Still to improve", 
 STEP_CHANGE_PARTS = {"going_well": ("held", "worsened"), "to_improve": ("improved", "still_to_improve", "worsened"),
                      "context": ("context_change",), None: ("new_context",)}
 STEP_CHANGE_ROW = ("previous_point", "change", "evidence")
-# The agent's recap of each part of the observations, a text.
-OBSERVATIONS_SHAPE = '{"going_well": "...", "to_improve": "...", "context": "..."}'
+# The agent's recap of each part of the observations, a text, and the
+# self-reflection's points it cites, by their ids.
+OBSERVATIONS_SHAPE = ('{"context": {"recap": "...", "self": []}, "going_well": {"recap": "...", "self": ["S-G1", ...]}, '
+                      '"to_improve": {"recap": "...", "self": []}}')
+OBSERVATIONS_FIELDS = ("recap", "self")
 STEP_CHANGE_SHAPE = ('{"summary": "...", "rows": [{"previous_point": "P-I1", "change": "improved", '
                      '"evidence": ["I2", ...]}, ...]}')
 NOT_RAISED = "Not raised again in the period"
@@ -256,12 +262,12 @@ STEP_CHANGE_NOT_APPLICABLE = "N/A: no previous feedback to compare with"
 STEP_CHANGE_SUBTITLE = ("*How the period compares with the previous feedback: what improved, persisted, worsened "
                         "or held, and how the context changed.*")
 STEP_CHANGE_TASK = "step-change"
-# Work and impact, the report's first section, as calibration starts from it:
-# what the person worked on and with what impact, a paragraph for each
-# initiative, the agent's to name and group, under its subtitle, the
-# script's. Each initiative cites its evidence, a period point by its id or
-# an item of data.json by its link: a Jira issue or epic, a pull request or a
-# Notion page; the report folds a table of it under each paragraph. The
+# Work and impact, the section after the Observations: what the person
+# worked on and with what impact, a paragraph for each initiative, the
+# agent's to name and group, under its subtitle, the script's. Each
+# initiative cites its evidence, a point by its id or an item of data.json: a
+# Jira issue or epic by its key, a pull request by its repository and
+# number, or a Notion page, which has no key, by its link; the report folds a table of it under each paragraph. The
 # initiatives come most recent first, by the latest day of their evidence,
 # undated last, worked out by the script, never the agent.
 WORK_IMPACT_HEADING = "Work and impact"
@@ -279,7 +285,7 @@ MAX_EARLIER_BULLETS = 5
 WORK_IMPACT_TASK = "work-impact"
 OBSERVATIONS_TASK = "observations"
 WORK_IMPACT_SHAPE = ('{"initiatives": [{"title": "...", "impact": "...", "paragraph": "...", '
-                     '"evidence": ["G2", "S-G1", "https://...", ...]}, ...], '
+                     '"evidence": ["G2", "S-G1", "PROJ-123", "acme/billing#12", "https://...", ...]}, ...], '
                      '"earlier": [{"text": "...", "evidence": ["P-G1", "S-G2", ...]}, ...]}')
 WORK_IMPACT_FIELDS = ("title", "impact", "paragraph", "evidence")
 # How the evidence table names each kind of item data.json holds.
@@ -288,8 +294,8 @@ WORK_KINDS = {"issue": "Jira", "epic": "Jira epic",
 # How the evidence table names a Notion page's link, which has no key.
 NOTION_KEY = "Notion page"
 # What the agents read, each made from data.json, and what they write: one
-# recaps the observations, going well, to improve and the context, another
-# writes the step change, the last the work and its impact. Each text is
+# recaps the observations, the context, going well and to improve, one
+# writes the work and its impact, and one the step change. Each text is
 # about WORDS words, by what it is, fewer when there is little
 # to say. An agent writes up to any
 # number it is told and a little over a target, so it is told the target
@@ -578,10 +584,12 @@ def previous_dir(prep):
 def link_commands():
     """The commands a task reads a linked item with, by the paths the skill
     pre-approves, as its protocol names them: jira_ticket, which reads a Jira
-    ticket, pull_request, which reads a pull request, and extract_saved,
+    ticket, pull_request, which reads a pull request by its link, and
+    pull_request_number by its repository and number, and extract_saved,
     which lists what a too large result holds."""
     return {"jira_ticket": f"{script_command(__file__, 'jira_ticket.py')} --key <key>",
             "pull_request": "gh pr view <url> --comments",
+            "pull_request_number": "gh pr view <number> --repo <repository> --comments",
             "extract_saved": library_command(__file__, "extract_saved.py")}
 
 
@@ -811,24 +819,39 @@ def agent_files():
     the report shows them: the task that writes it and the function that
     says why its value breaks its rules against data.json, each called as
     check(value, data)."""
-    return ((WORK_IMPACT_CONTENT, WORK_IMPACT_TASK, work_impact_content_problems),
-            (OBSERVATIONS_CONTENT, OBSERVATIONS_TASK, observations_content_problems),
+    return ((OBSERVATIONS_CONTENT, OBSERVATIONS_TASK, observations_content_problems),
+            (WORK_IMPACT_CONTENT, WORK_IMPACT_TASK, work_impact_content_problems),
             (STEP_CHANGE_CONTENT, STEP_CHANGE_TASK, step_change_content_problems))
 
 
 def observations_content_problems(observations_content, data):
     """Why `observations_content` isn't the agent's recap of data.json's
     observations, in `data`, empty when it is, as OBSERVATIONS_SHAPE: for
-    each part a text of at most its MAX_WORDS words, naming no id, empty
-    exactly when its table holds no point."""
+    each part a recap of at most its MAX_WORDS words, naming no id, empty
+    exactly when its table holds no point, and the self-reflection's points
+    it cites, each once, none for an empty recap."""
     what = OBSERVATIONS_CONTENT
     if not (isinstance(observations_content, dict) and sorted(observations_content) == sorted(OBSERVATION_HEADINGS)
-            and all(isinstance(text, str) for text in observations_content.values())):
+            and all(isinstance(content, dict) and sorted(content) == sorted(OBSERVATIONS_FIELDS)
+                    and isinstance(content["recap"], str) and isinstance(content["self"], list)
+                    and all(isinstance(cite, str) for cite in content["self"])
+                    for content in observations_content.values())):
         return [f"{what} must be {OBSERVATIONS_SHAPE}"]
+    selfs = feedback_points(data["self"]) if data["self"] else {}
     problems = []
     for part in OBSERVATION_HEADINGS:
-        field, text = f"{what}'s {part}", observations_content[part]
+        field, text, cites = f"{what}'s {part}", *(
+            observations_content[part][key] for key in OBSERVATIONS_FIELDS)
         points = data["observations"][part]
+        if unknown := [cite for cite in cites if cite not in selfs]:
+            problems.append(f"{field} cites {', '.join(unknown)}, not a point of the self-reflection: cite its points "
+                            "by their ids, such as S-G1")
+        elif len(set(cites)) != len(cites):
+            problems.append(
+                f"{field} cites a point of the self-reflection more than once")
+        elif cites and not text.strip():
+            problems.append(f"{field} cites the self-reflection with no recap: the self-reflection only adds "
+                            "detail to what the table's points show")
         if points and not text.strip():
             problems.append(f"{field} is empty: recap its table's points")
         elif not points and text.strip():
@@ -838,7 +861,8 @@ def observations_content_problems(observations_content, data):
             problems.append(problem)
         elif ids := POINT_ID_TEXT.findall(text):
             problems.append(
-                f"{field} names {', '.join(ids)}: say what the points show in words")
+                f"{field} names {', '.join(ids)}: say what the points show in words, and cite the "
+                "self-reflection's in self")
     return problems
 
 
@@ -938,7 +962,7 @@ def work_impact_content_problems(work_impact, data, ordered=True):
                 and all(isinstance(item, str) for item in initiative["evidence"])):
             problems.append(
                 f'{field} must be {{"title": "...", "impact": "...", "paragraph": "...", '
-                '"evidence": ["G2", "https://...", ...]}}')
+                '"evidence": ["G2", "PROJ-123", "acme/billing#12", "https://...", ...]}}')
             continue
         title, impact, paragraph, evidence = (initiative[name]
                                               for name in WORK_IMPACT_FIELDS)
@@ -952,8 +976,9 @@ def work_impact_content_problems(work_impact, data, ordered=True):
                                         ("paragraph", paragraph, "work_impact", "say what the person did")):
             problems += _text_problems(f"{field}'s {name}", text, part, empty)
         problems += _evidence_problems(field, evidence, index, "the brief doesn't hold",
-                                       "cite a point by its id, such as G1, or an issue, epic, pull request or page "
-                                       "by its link")
+                                       "cite a point by its id, such as G1, an issue or epic by its key, such as "
+                                       "PROJ-123, a pull request by its repository and number, such as acme/billing#12, "
+                                       "or a page by its link")
         if evidence and all(index.get(item, {}).get("source") in CITED_FEEDBACKS for item in evidence):
             problems.append(f"{field} rests on no point or item of the period: cite what in the period shows it, or "
                             "leave it out, as the previous feedback only says where work started and the "
@@ -1042,22 +1067,23 @@ def work_evidence(data):
     """{reference: {kind, title, key, link, date, source}}: everything an
     initiative of the work may cite in `data`, data.json: each period point by
     its id, its kind "point", its text as title, no key nor link, its latest
-    evidence's day and its source; each Jira issue, its epic, pull request and
-    Notion page by its link, its kind one of WORK_KINDS, its title, its key,
-    the issue's or epic's, the pull request's repository and number or
-    NOTION_KEY, its day its latest in data.json, an epic's its issues' latest
-    and a page's the last of the range it was found in, and no source; and
-    each point of the previous feedback and of the self-reflection by its id,
-    by earlier_evidence(). A link that is some issue's epic is an epic, even when the person
-    reported it too."""
+    evidence's day and its source; each Jira issue, its epic and pull request
+    by its key, the issue's or epic's, or the pull request's repository and
+    number, and each Notion page, which has none, by its link, its kind one of
+    WORK_KINDS, its title, its key, NOTION_KEY for a page, its link, its day
+    its latest in data.json, an epic's its issues' latest and a page's the
+    last of the range it was found in, and no source; and each point of the
+    previous feedback and of the self-reflection by its id, by
+    earlier_evidence(). A key that is some issue's epic is an epic, even when
+    the person reported it too."""
     index = {point["id"]: {"kind": "point", "title": point["point"], "key": None, "link": None,
                            "date": point["date"], "source": point["source"]}
              for _, point in period_points(data["observations"]).values()}
     index.update(earlier_evidence(data))
 
     def add(kind, title, key, link, day):
-        found = index.setdefault(link, {"kind": kind, "title": title, "key": key,
-                                        "link": link, "date": day, "source": None})
+        found = index.setdefault(link if kind == "page" else key, {"kind": kind, "title": title, "key": key,
+                                                                   "link": link, "date": day, "source": None})
         found["date"] = max(found["date"] or "", day or "") or None
         if kind == "epic":
             found["kind"] = kind

@@ -1,4 +1,4 @@
-"""Records the recaps of the observations in a prep's observations_content.json, which the report shows above each table: what is going well, what to improve and the context.
+"""Records the recaps of the observations in a prep's observations_content.json, which the report shows above each table: the context, what is going well and what to improve, each with the self-reflection's points it uses.
 
 The recaps are checked against data.json, the tables they recap, before
 anything is written, by the rule the final check applies, so a recap of an
@@ -15,17 +15,19 @@ from common import OBSERVATIONS_CONTENT, DATA, WORDS, observations_content_probl
 INPUT = f"""Input, on stdin: the recaps, such as:
 
   python3 set_observations.py --prep Jane-Doe_26-11-10 <<'END_OF_INPUT'
-  {{"going_well": "A few paragraphs.",
-   "to_improve": "A few paragraphs.",
-   "context": "A paragraph."}}
+  {{"context": {{"recap": "A paragraph.", "self": []}},
+   "going_well": {{"recap": "A few paragraphs.", "self": ["S-G1"]}},
+   "to_improve": {{"recap": "A few paragraphs.", "self": []}}}}
   END_OF_INPUT
 
-  going_well   the recap of what is going well, about {WORDS["recap"]} words
-  to_improve   the recap of what to improve, about {WORDS["recap"]} words
   context      the recap of the context, about {WORDS["context"]} words, naming
                no company value
+  going_well   the recap of what is going well, about {WORDS["recap"]} words
+  to_improve   the recap of what to improve, about {WORDS["recap"]} words
 
-Each is "" exactly when its table holds no point, and names no point's id.
+Each part is {{recap, self}}: its recap, "" exactly when its table holds no
+point, naming no point's id, and self, the ids of the self-reflection's points
+the recap uses, each once, [] when it uses none.
 
 Prints one line of JSON: path, observations_content.json's path."""
 

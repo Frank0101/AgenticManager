@@ -392,33 +392,45 @@ class CommonTest(unittest.TestCase):
         # name: (observations_content.json, how many points each table holds,
         # going well, to improve and context, expected in its problems, or
         # None for none): each part a recap within its words, naming no id,
-        # empty exactly when its table holds no point.
-        recaps = {"going_well": "Good.",
-                  "to_improve": "Better.", "context": "Moved team."}
+        # empty exactly when its table holds no point, and the
+        # self-reflection's points it cites, each once, none with no recap.
+        def part(recap, cites=()):
+            return {"recap": recap, "self": list(cites)}
+        recaps = {"going_well": part("Good.", ["S-G1"]),
+                  "to_improve": part("Better."), "context": part("Moved team.")}
         counts = (2, 1, 1)
         cases = [("all recapped", recaps, counts, None),
-                 ("a recap too long", {**recaps, "going_well": "word " * (common.MAX_WORDS["recap"] + 1)}, counts,
-                  f"more than {common.WORDS['recap']}: cut it"),
-                 ("context too long", {**recaps, "context": "word " * (common.MAX_WORDS["context"] + 1)}, counts,
-                  f"more than {common.WORDS['context']}: cut it"),
+                 ("a recap too long", {**recaps, "going_well": part("word " * (common.MAX_WORDS["recap"] + 1))},
+                  counts, f"more than {common.WORDS['recap']}: cut it"),
+                 ("context too long", {**recaps, "context": part("word " * (common.MAX_WORDS["context"] + 1))},
+                  counts, f"more than {common.WORDS['context']}: cut it"),
                  ("an id in a recap", {
-                  **recaps, "going_well": "Good, as G2 says."}, counts, "names G2"),
+                  **recaps, "going_well": part("Good, as G2 says.")}, counts, "names G2"),
                  ("an empty recap", {
-                  **recaps, "to_improve": " "}, counts, "to_improve is empty"),
+                  **recaps, "to_improve": part(" ")}, counts, "to_improve is empty"),
                  ("a recap of no point", recaps,
                   (2, 0, 1), "to_improve must be empty"),
                  ("no recap of no point", {
-                  **recaps, "context": ""}, (2, 1, 0), None),
-                 ("a field missing", {"going_well": "Good.", "to_improve": "Better."}, counts,
-                  'must be {"going_well"'),
-                 ("a part as values", {**recaps, "going_well": {"Teamwork": "Good."}}, counts,
-                  'must be {"going_well"')]
+                  **recaps, "context": part("")}, (2, 1, 0), None),
+                 ("a self point of another part", {
+                  **recaps, "to_improve": part("Better.", ["S-G1"])}, counts, None),
+                 ("an unknown self point", {**recaps, "going_well": part("Good.", ["S-G2"])}, counts,
+                  "cites S-G2, not a point of the self-reflection"),
+                 ("a self point twice", {**recaps, "going_well": part("Good.", ["S-G1", "S-G1"])}, counts,
+                  "more than once"),
+                 ("a self point with no recap", {**recaps, "context": part("", ["S-G1"])}, (2, 1, 0),
+                  "cites the self-reflection with no recap"),
+                 ("a field missing", {"going_well": part("Good."), "to_improve": part("Better.")}, counts,
+                  'must be {"context"'),
+                 ("a part as a text", {**recaps, "going_well": "Good."}, counts, 'must be {"context"')]
+        self_feedback = {"going_well": [
+            {"id": "S-G1", "point": "A point"}], "to_improve": [], "context": []}
         for name, content, sizes, expected in cases:
             with self.subTest(name):
                 observations = {part: [{"point": "A point"}] * size
                                 for part, size in zip(("going_well", "to_improve", "context"), sizes)}
                 problems = " ".join(common.observations_content_problems(
-                    content, {"observations": observations}))
+                    content, {"observations": observations, "self": self_feedback}))
                 if expected is None:
                     self.assertEqual(problems, "")
                 else:

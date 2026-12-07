@@ -2,11 +2,23 @@
 
 {{opening}}
 
-It holds the person, the company's values with what each means, `focus`, where most of the person's pull requests and resolved issues went, and each table's points, the most recent first, each with its source and when it was seen and, in going well and to improve, the values it names.
+It holds the person, the company's values with what each means, `focus`, where most of the person's pull requests and resolved issues went, each table's points, the most recent first, each with its source and when it was seen and, in going well and to improve, the values it names, and `self`, the person's self-reflection's points, each with its id, or null when there is none.
 
 ## What to write
 
-The report shows three parts: what is going well, what to improve and the context, each with its points folded under it. Over each part's points it shows what you write: a recap of the part.
+The report shows three parts: the context, what is going well and what to improve, each with its points folded under it. Over each part's points it shows what you write: a recap of the part, and, in `self`, the ids of the self-reflection's points it uses, which the report adds to the part's points.
+
+## How to use the self-reflection
+
+{{self_reflection}} Here the other sources are a part's points.
+
+### Examples
+
+| Self-reflection                                                                                | What to do                                                                              | Why                                                      |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| S-G2 says Jane's new index saves about $300 a month; going well's points show Jane proposed it | The recap gives the saving as Jane reports it, and going well's `self` cites S-G2       | It adds a figure to what the points show, said as Jane's |
+| S-G4 says Jane mentored two new joiners; no point of the period mentions it                    | Leave it out                                                                            | It rests on the self-reflection alone                    |
+| S-I1 says Jane wants to present more; to improve's points ask Jane to share progress more      | The recap adds that Jane wants to present more, as Jane says, and to improve cites S-I1 | It adds the person's view to a theme the points show     |
 
 ## How to write going well and to improve
 
@@ -19,7 +31,7 @@ The report shows three parts: what is going well, what to improve and the contex
 - A judgement of the person as a whole, such as of their level, goes in with the rest, said as whose it is.
 - {{style}}
 - Write about {{recap_words}} words for each, in a few paragraphs, fewer when the points are few: never pad.
-- Leave a part "" when its table holds no point.
+- Leave a part's recap "", citing nothing, when its table holds no point.
 
 ### Examples
 

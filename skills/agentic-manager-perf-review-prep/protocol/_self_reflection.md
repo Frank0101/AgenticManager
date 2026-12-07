@@ -1,0 +1,1 @@
+The self-reflection only adds detail, such as a figure or the person's part, to what other sources show. Never write anything that rests on the self-reflection alone. Cite each of its points you use, by its id, such as S-G1, and say a detail it gives as the person's: "saving about $300 a month, as Jane reports".

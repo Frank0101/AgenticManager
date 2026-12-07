@@ -22,7 +22,7 @@ class SetObservationsTest(unittest.TestCase):
         # nothing, with every problem.
         folder = temp_output(self)
         write_prep(folder, observations_content=None, report=False)
-        cases = [("a part not recapped", {**OBSERVATIONS_CONTENT, "to_improve": ""}, "to_improve is empty"),
+        cases = [("a part not recapped", {**OBSERVATIONS_CONTENT, "to_improve": {"recap": "", "self": []}}, "to_improve is empty"),
                  ("a step change too", {**OBSERVATIONS_CONTENT, "step_change": None}, "observations_content.json must be")]
         for name, value, expected in cases:
             with self.subTest(name), self.assertRaisesRegex(SystemExit, f"{expected}(.|\n)*END_OF_INPUT"):

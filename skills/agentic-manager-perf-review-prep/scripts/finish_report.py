@@ -34,7 +34,7 @@ def finish(prep):
     if problems := [problem for (_, _, check), value in zip(agent_files(), contents)
                     for problem in check(value, data)]:
         return {"report": None, "problems": problems}
-    work_impact_content, observations_content, step_change_content = contents
+    observations_content, work_impact_content, step_change_content = contents
     write_charts(prep, data)
     path = write_report(prep, person, data,
                         observations_content, step_change_content, work_impact_content)

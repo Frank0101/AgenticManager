@@ -1,4 +1,4 @@
-"""Checks a prep's report against data.json: that it shows the person's work and its impact, work_impact_content.json's, each initiative with its evidence as data.json holds it, the most recent first, and the earlier work, with the points it cites, then every GitHub and Jira figure, each main focus, the charts' series and the Notion pages created as the items give them, the observations' points, going well, to improve and context, as the summaries give them, each part's folded under observations_content.json's recap of it, then the step change, step_change_content.json's, as it reads against the previous feedback and the period's points.
+"""Checks a prep's report against data.json: that it shows the observations' points, context, going well and to improve, as the summaries give them, each part's folded under observations_content.json's recap of it, then the person's work and its impact, work_impact_content.json's, each initiative with its evidence as data.json holds it, the most recent first, and the earlier work, with the points it cites, then the step change, step_change_content.json's, as it reads against the previous feedback and the period's points, then every GitHub and Jira figure, each main focus, the charts' series and the Notion pages created as the items give them.
 
 It reads each figure back from the report and works it out again from the
 items, apart from data.json's facts and from make_report.py, with which it
@@ -16,7 +16,7 @@ from common import (CITED_FEEDBACKS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, 
 # The report's sections, in order, each where its heading starts it, the
 # heading marked as the agent's when the agent wrote its text, as the step
 # change's is when its baseline has points.
-SECTION_HEADINGS = (WORK_IMPACT_HEADING, "Observations", STEP_CHANGE_HEADING,
+SECTION_HEADINGS = ("Observations", WORK_IMPACT_HEADING, STEP_CHANGE_HEADING,
                     "GitHub", "Jira", "Notion")
 SECTION = re.compile(
     rf"\n## ({'|'.join(map(re.escape, SECTION_HEADINGS))})({re.escape(ai_marked(''))})?\n")
@@ -71,23 +71,24 @@ def report_problems(report, data, summaries, folder, observations_content, step_
                     work_impact_content):
     """Why `report`, the report's text, doesn't show `data`, data.json, and
     `summaries`, the current manager feedback, the other feedback, the previous
-    feedback, the notes' summary and Slack's, by SUMMARY_FILES' names,
+    feedback, the self-reflection, the notes' summary and Slack's, by
+    SUMMARY_FILES' names,
     empty when it does:
     each count, total, average and median, each
     breakdown and each link to its search, each main focus, the series the
     charts draw, the Notion pages created and the observations' points, a note's
     link relative to `folder`, the report's, each table under its recap in
     `observations_content`, observations_content.json, the step change, `step_change_content`,
-    step_change_content.json, and first the work and its impact, `work_impact_content`,
+    step_change_content.json, and the work and its impact, `work_impact_content`,
     work_impact_content.json, in the period and earlier."""
     sections = SECTION.split(report)
     if tuple(sections[1::3]) != SECTION_HEADINGS:
-        return ["the report must have its Work and impact section, then its Observations one, its Step change one, "
+        return ["the report must have its Observations section, then its Work and impact one, its Step change one, "
                 "its GitHub one, its Jira one and its Notion one: run finish_report.py again"]
-    work_text, observations_text, step_text, github_text, jira_text, notion_text = sections[
+    observations_text, work_text, step_text, github_text, jira_text, notion_text = sections[
         3::3]
     work_marked, step_marked = (
-        sections[2::3][index] is not None for index in (0, 2))
+        sections[2::3][index] is not None for index in (1, 2))
     span = (data["weeks"][0][0], data["weeks"][-1][1])
     problems = _work_impact_problems(work_text, work_marked, data, work_impact_content, folder) + \
         _jira_problems(jira_text, data["jira"], data["weeks"]) + \
@@ -126,23 +127,24 @@ def _work_impact_problems(text, marked, data, work_impact_content, folder):
     initiatives = work_impact_content["initiatives"]
     items, days = {}, {}
 
-    # A link that is some issue's epic is an epic, even when the person
-    # reported it too, and its day the latest any entry gives it.
-    def seen(link, title, key, kind, day):
-        if link not in items or kind == WORK_KINDS["epic"]:
-            items[link] = (title, kind, ([(link, key)], ""))
-        days[link] = max(days.get(link) or "", day or "") or None
+    # An item is cited by its key, a page, which has none, by its link. A key
+    # that is some issue's epic is an epic, even when the person reported it
+    # too, and its day the latest any entry gives it.
+    def seen(cite, link, title, key, kind, day):
+        if cite not in items or kind == WORK_KINDS["epic"]:
+            items[cite] = (title, kind, ([(link, key)], ""))
+        days[cite] = max(days.get(cite) or "", day or "") or None
     for issue in (*data["jira"]["created"], *data["jira"]["resolved"]):
-        seen(issue["url"], issue["title"], issue["key"],
+        seen(issue["key"], issue["url"], issue["title"], issue["key"],
              WORK_KINDS["issue"], issue["date"])
-        if issue["epic"]:
-            seen(issue["epic"]["url"], issue["epic"]["title"], issue["epic"]["key"], WORK_KINDS["epic"],
-                 issue["date"])
+        if epic := issue["epic"]:
+            seen(epic["key"], epic["url"], epic["title"],
+                 epic["key"], WORK_KINDS["epic"], issue["date"])
     for pr in (*data["github"]["opened"], *data["github"]["merged"]):
-        seen(pr["url"], pr["title"], f'{pr["repo"]}#{pr["number"]}',
-             WORK_KINDS["pr"], pr["date"])
+        key = f'{pr["repo"]}#{pr["number"]}'
+        seen(key, pr["url"], pr["title"], key, WORK_KINDS["pr"], pr["date"])
     for page in data["notion"]["created"]:
-        seen(page["url"], page["title"], NOTION_KEY,
+        seen(page["url"], page["url"], page["title"], NOTION_KEY,
              WORK_KINDS["page"], page["between"][1])
     for key, (_, point) in period_points(data["observations"]).items():
         source = OBSERVATION_SOURCES[point["source"]]
@@ -427,10 +429,11 @@ def _observations_problems(text, summaries, folder, observations_content):
     part's the most recent first, by its latest dated evidence's, undated
     first, and its evidence too, those of a day in the order given, a note's
     link relative to `folder`, the report's, each table folded under its
-    recap in `observations_content`, empty when it does; and each period
-    point by its id, (text, source, links, period), as a step change row
-    cites it."""
-    def rows(part):
+    recap in `observations_content`, with the self-reflection's points it
+    cites, in its order, after the undated points, empty when it does; and
+    each period point by its id, (text, source, links, period), as a step
+    change row cites it."""
+    def rows(part, cites):
         found = [(None, text_of(point), source, [], "–")
                  for source in ("manager", "other") for point in summaries[source][part]]
         for source in ("notes", "slack"):
@@ -439,7 +442,8 @@ def _observations_problems(text, summaries, folder, observations_content):
                 found.append((max((item["date"] for item in days if item["date"]), default=None), point["point"],
                               source, [(link_href(item["link"], folder), reference_text(source, item))
                                        for item in days], ""))
-        return [(point, OBSERVATION_SOURCES[source], links, period) for _, point, source, links, period
+        found += [(None, selfs[cite], "self", [], "–") for cite in cites]
+        return [(point, sources[source], links, period) for _, point, source, links, period
                 in sorted(found, key=lambda row: newest({"date": row[0]}), reverse=True)]
 
     def newest(item):
@@ -448,12 +452,15 @@ def _observations_problems(text, summaries, folder, observations_content):
     # A feedback's context point is a sentence alone.
     def text_of(point):
         return point if isinstance(point, str) else point["point"]
+    selfs = {point_id(part, number, SELF_ID): text_of(point)
+             for part in SUMMARY_PARTS for number, point in enumerate(summaries["self"][part], 1)}
+    sources = OBSERVATION_SOURCES | CITED_FEEDBACKS
     parts = dict(OBSERVATION_PART.findall(text))
     cited = {}
     for part, heading in OBSERVATION_HEADINGS.items():
-        expected = rows(part)
         cited |= {point_id(part, number): row for number,
-                  row in enumerate(expected, 1)}
+                  row in enumerate(rows(part, []), 1)}
+        expected = rows(part, observations_content[part]["self"])
         section = parts.get(heading)
         folds = FOLD.findall(section or "")
         shown = [(details_text(len(expected)), expected)] if expected else []
@@ -462,7 +469,7 @@ def _observations_problems(text, summaries, folder, observations_content):
                         for point, source, reference in PLAIN_ROW.findall(table)])
                 for _, fold, table in folds] != shown:
             return [f"the report's {heading} points don't show the summaries': run finish_report.py again"], cited
-        if expected and folds[0][0].strip() != observations_content[part].strip():
+        if expected and folds[0][0].strip() != observations_content[part]["recap"].strip():
             return [f"the report's {heading} recap isn't observations_content.json's: run finish_report.py again"], cited
     return [], cited
 
