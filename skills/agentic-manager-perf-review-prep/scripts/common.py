@@ -8,6 +8,9 @@ figure. The rules of each file are one function, applied when it is written
 and by the final check, so the two can't differ. Scripts import the shared
 library's names from here, so they don't depend on the order of their imports.
 """
+# pyright takes these re-exports for unused imports: tests/repo/test_reexports.py
+# checks them instead.
+# pyright: reportUnusedImport=false
 from datetime import date
 import argparse
 import json
@@ -200,8 +203,8 @@ PAGES_HEADING = "Pages created"
 # of them, with the self-reflection's points the recap cites after the
 # undated ones: the self-reflection only adds detail to what the period's
 # points show, so a reader sees which of its points the recap rests on, and
-# no other. The recap and the table leave the company values out, which VS
-# Values weighs from the values the points keep. Each point's
+# no other. The table leaves the company values out, as does the context
+# recap; VS Values weighs them from the values the points keep. Each point's
 # source, by the summary file it comes from, as the report names it; and
 # what a reading's reference names, by its source, beside the day it was
 # seen on, or a page, which has no day, by its title.

@@ -52,8 +52,7 @@ def input_help(kind):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Record a summary of what the manager gave: " + "; ".join(
-            f"{kind}, {what}" for kind, what in KINDS.items()) + ".",
+        description="Record a summary of what the manager gave, of the kind --of names.",
         epilog=input_help("other"), formatter_class=argparse.RawDescriptionHelpFormatter)
     add_prep_argument(parser)
     parser.add_argument("--of", required=True, choices=list(KINDS),

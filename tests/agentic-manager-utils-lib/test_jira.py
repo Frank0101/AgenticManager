@@ -6,7 +6,6 @@ sets in FakeJira.routes. read_source is patched, so no config is read.
 """
 
 import io
-import json
 import os
 import re
 import sys

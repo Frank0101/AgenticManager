@@ -14,7 +14,7 @@ from common import (CITATION, DESIGN, DESIGN_ORDER, FOLDER_NAME, INLINE_LINK, LE
                     TABLES, UNUSED, anchored, autolink, backtick_error, citation, cited_sources,
                     design_evidence, flow_states, free_name, id_order, identity_states, ids,
                     inline_links, investigation_dir, JiraClient, ledger_rows, link_definitions, link_text,
-                    links, plain, read_in_part, row_problem, same_document, section_span, slug, table,
+                    links, plain, read_in_part, row_problem, same_document, section_span, slug,
                     table_cells, table_row, ticket_sites, unlinked_backticks, unrecorded_citations,
                     unresolved_message, upgraded_tickets, write_output_file)
 

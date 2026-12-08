@@ -43,7 +43,8 @@ tests/<skill>/           tests for that skill, mirroring skills/: unit tests per
                          module (test_<module>.py) and end-to-end tests (test_e2e_*.py)
 tests/repo/              checks of the repo's own integrity: every module and listed
                          function says what it is for, briefly, every module reads
-                         top-down, every script answers --help, every link to a
+                         top-down, every name a skill's shared module imports is
+                         used, every script answers --help, every link to a
                          section in AGENTS.md and each SKILL.md reaches a heading,
                          README.md's table lists every skill with its archetype, a
                          run's folders and document take the library's names, every

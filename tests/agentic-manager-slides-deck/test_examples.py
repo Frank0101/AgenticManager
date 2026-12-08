@@ -9,7 +9,6 @@ checked by eye when it was drawn.
 
 import glob
 import os
-import re
 import sys
 import unittest
 import xml.etree.ElementTree as ElementTree

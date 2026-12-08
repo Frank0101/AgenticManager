@@ -470,7 +470,7 @@ def _observations_problems(text, summaries, folder, observations_content):
     recap in `observations_content`, with the self-reflection's points it
     cites, in its order, after the undated points, empty when it does; and
     each point of the period and of the self-reflection by its id, (text,
-    source, links, period), as a step change row or a value's line cites
+    source, links, unlinked), as a step change row or a value's line cites
     it."""
     def rows(part, cites):
         found = [(None, summary_text(point), source, [], "–")
@@ -482,7 +482,7 @@ def _observations_problems(text, summaries, folder, observations_content):
                               source, [(link_href(item["link"], folder), reference_text(source, item))
                                        for item in days], ""))
         found += [(None, selfs[cite], "self", [], "–") for cite in cites]
-        return [(point, sources[source], links, period) for _, point, source, links, period
+        return [(point, sources[source], links, unlinked) for _, point, source, links, unlinked
                 in sorted(found, key=lambda row: newest({"date": row[0]}), reverse=True)]
 
     def newest(item):
@@ -568,7 +568,7 @@ def _baseline_labels(summary):
 def _cited(evidence, none):
     """A step change row's evidence cell, `evidence`, as the report writes
     it: `none`, what a row citing no point says, or each point it cites,
-    (text, source, links, period), its reference read by _reference()."""
+    (text, source, links, unlinked), its reference read by _reference()."""
     if evidence == none:
         return none
     # A feedback's citation names its source alone, as its reference is –.

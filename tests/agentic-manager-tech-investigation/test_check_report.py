@@ -6,7 +6,6 @@ Each test writes an invented report and ledger to a temporary folder;
 check_report() reads no config.
 """
 
-import json
 import os
 import sys
 import tempfile

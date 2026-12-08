@@ -7,6 +7,9 @@ It also puts the agentic-manager-utils-lib skill, installed next to this one, on
 sys.path and imports what the scripts need from it. The scripts import those
 names from here, never from agentic_manager directly, so they don't depend on
 the order of their imports."""
+# pyright takes these re-exports for unused imports: tests/repo/test_reexports.py
+# checks them instead.
+# pyright: reportUnusedImport=false
 import os
 import re
 import sys
@@ -15,7 +18,7 @@ from datetime import tzinfo
 LIB_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)),
                        "..", "..", "agentic-manager-utils-lib")
 sys.path.insert(0, LIB_DIR)
-from agentic_manager.output_file import read_json, write_output_file, write_output_json, write_run_json  # noqa: E402,F401
+from agentic_manager.output_file import read_json, write_output_file, write_run_json  # noqa: E402,F401
 from agentic_manager.text import CHART_IMAGE, chunks, HEADING, INLINE_LINK, SMALL_TYPE, ai_marked, chart_image, html_table, as_name, display_date, link_text, number, plural, word_count  # noqa: E402,F401
 from agentic_manager.svg import GRID, INK, MUTED, SURFACE, legend, nice_step, svg, text, text_width  # noqa: E402,F401
 from agentic_manager.output_folder import CHARTS_DIR, RAW_DIR, document_name, folder_problem, new_run, run_folder  # noqa: E402,F401

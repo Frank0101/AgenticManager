@@ -7,6 +7,9 @@ stale, and the rule that an id is unique across the deck. Scripts import the
 shared library's names from here, so they don't depend on the order of their
 imports.
 """
+# pyright takes these re-exports for unused imports: tests/repo/test_reexports.py
+# checks them instead.
+# pyright: reportUnusedImport=false
 import os
 import re
 import sys

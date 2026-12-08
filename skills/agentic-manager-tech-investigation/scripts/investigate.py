@@ -21,7 +21,7 @@ from common import (here_document, BLOCKED_BY, CONTENT, DESIGN_ORDER, FOLDER_NAM
                     stdin_json, stops_on_failure, submit_section, write_task,
                     topic_of, topic_words, work_folder, write_output_json)
 from init_investigation import init, usable_sources
-from ledger import (source_lines, as_written, basis, brief, design_basis, depends_on, load, move_row, save, scope_decisions,
+from ledger import (source_lines, basis, brief, design_basis, depends_on, load, move_row, save, scope_decisions,
                     table_rows)
 from submissions import design_rows, submit_research, submit_scope, submit_design
 from finish_report import finish

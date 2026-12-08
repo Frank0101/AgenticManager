@@ -6,6 +6,9 @@ ID carries and the links to them, the linking of tickets and pull requests,
 and how to find an investigation's folder. Scripts import the shared library's
 names from here, so they don't depend on the order of their imports.
 """
+# pyright takes these re-exports for unused imports: tests/repo/test_reexports.py
+# checks them instead.
+# pyright: reportUnusedImport=false
 from pathlib import Path
 import os
 import re

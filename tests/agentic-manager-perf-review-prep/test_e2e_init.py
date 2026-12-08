@@ -1,8 +1,8 @@
 """End-to-end tests for skills/agentic-manager-perf-review-prep/scripts/: they run the scripts that
 build a prep, each as a script, as the agent does, from looking the person up in Jira and
 starting the prep on the account found, through who the
-person is in each other source, the current manager feedback, the other feedback
-and the previous feedback, the manager's notes, the person's work and their Slack
+person is in each other source, the current manager feedback, the other feedback,
+the previous feedback and the self-reflection, the manager's notes, the person's work and their Slack
 messages, to the report and the final check. Each script's functions have unit tests of
 their own, in test_<script>.py.
 Run with: python3 tests/run.py agentic-manager-perf-review-prep
@@ -196,11 +196,13 @@ class ScriptsTest(unittest.TestCase):
         # found, find_person.py looks them up in GitHub and the vault,
         # set_identities.py records who they are, rules.py prints what the
         # summaries follow, set_summary.py records the summaries of the
-        # current manager feedback, the other feedback and the previous feedback, read_notes.py hands out the notes'
+        # current manager feedback, the other feedback, the previous feedback and the
+        # self-reflection, read_notes.py hands out the notes'
         # task and takes its summary, fetch_work.py and set_notion.py
         # record the work, read_slack.py the Slack messages, prepare_report.py
-        # builds data.json from the raw files and the briefs, set_observations.py
-        # and set_step_change.py record the agent's text and finish_report.py
+        # builds data.json from the raw files and the briefs, set_work_impact.py,
+        # set_observations.py, set_vs_values.py and set_step_change.py record the
+        # agents' text and finish_report.py
         # the report from them, checking the whole prep, which fails once the folder holds
         # a file of the agent's.
         found = self.run_ok(ACCOUNT_SCRIPT, "--person", "Jane Doe")

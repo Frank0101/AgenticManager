@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from urllib.parse import quote
 from unittest import mock
 
-import common  # noqa: F401  (puts the library on the path)
+import common
 import make_report
 from agentic_manager import config, output_folder
 
@@ -35,7 +35,7 @@ PREVIOUS_FEEDBACK = {"going_well": [{"point": "Delivered the billing migration o
                      "to_improve": [{"point": "Could lead a design review alone", "values": ["Teamwork"]},
                                     {"point": "Flagged delays only when asked", "values": ["Ownership"]}],
                      "context": []}
-# The person's self-reflection, which the report doesn't show yet.
+# The person's self-reflection, whose points the agents cite.
 SELF_FEEDBACK = {"going_well": [{"point": "Jane grew into leading the migration, as Jane sees it", "values": ["Ownership"]}],
                  "to_improve": [], "context": []}
 NOTES = {"going_well": [{"point": "Presented the migration to the wider team", "values": ["Teamwork", "Ownership"],

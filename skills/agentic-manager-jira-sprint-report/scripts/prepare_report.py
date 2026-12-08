@@ -8,7 +8,6 @@ the first failure with that step's message, as each step needs the previous
 one.
 """
 import json
-import os
 import sys
 
 from build_data import build_data
