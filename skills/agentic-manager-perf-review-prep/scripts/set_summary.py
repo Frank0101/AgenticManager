@@ -10,7 +10,7 @@ in the order given, so a correction is one more call with all of it.
 import argparse
 import json
 
-from common import (add_prep_argument, EXAMPLE_PREP, here_document, FEEDBACK_FILES, summary_help, VALUES, company_names,
+from common import (add_prep_argument, EXAMPLE_PREP, here_document, FEEDBACK_FILES, summary_help, value_names,
                     feedback_problems, prep_dir, stdin_json, write_prep_file)
 
 # What each kind is of, as the manager gives it.
@@ -38,7 +38,7 @@ def set_summary(prep, kind, value):
     prep `prep`'s file for it, after checking it; returns the file's path.
     Exits, writing nothing, with every problem."""
     prep_dir(prep)  # exits if the prep isn't there
-    if problems := feedback_problems(value, kind, company_names(VALUES)):
+    if problems := feedback_problems(value, kind, value_names()):
         raise SystemExit("; ".join(problems) + "\n\n" + input_help(kind))
     return write_prep_file(prep, FEEDBACK_FILES[kind], value)
 

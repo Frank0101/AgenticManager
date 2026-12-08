@@ -27,7 +27,7 @@ from agentic_manager.failures import stops_on_failure  # noqa: E402,F401
 from agentic_manager.github import authored_searches, commit_authors, gh_orgs, profile_name, dated_query, pull_search_url, require_gh, search_pulls, selection  # noqa: E402,F401
 from agentic_manager.jira import JiraClient, browse_url, is_sub_task, plain_text, project_of, search_url as jira_search_url  # noqa: E402,F401
 from agentic_manager.logseq import descendants, graph_path, journal_day, links, notes, page_aliases, page_title, parse_blocks  # noqa: E402,F401
-from agentic_manager.output_file import json_text, read_json, write_output_file, write_output_json, write_run_json  # noqa: E402,F401
+from agentic_manager.output_file import json_text, read_json, write_output_file, write_run_json  # noqa: E402,F401
 from agentic_manager.protocol import fill as fill_protocol  # noqa: E402,F401
 from agentic_manager.output_folder import CHARTS_DIR, RAW_DIR, clear_folder, folder_problem, new_run, run_document, run_folder, work_folder  # noqa: E402,F401
 from agentic_manager.period import add_period_arguments, calendar_weeks, calendar_week, day_ranges, days_between, is_day, months_of, period_problem, shown  # noqa: E402,F401
@@ -243,8 +243,9 @@ SELF_ID = "S-"
 # How the report names the two feedbacks' points: the work cites both, the
 # observations and VS Values the self-reflection's.
 CITED_FEEDBACKS = {"previous": "Previous feedback", "self": "Self-reflection"}
-# A point's id written in a text, which only the rows' evidence may hold: the
-# report shows a cited point by its text, so an id in a summary means nothing.
+# A point's id written in a text, which only the fields that cite points may
+# hold: the report shows a cited point by its text, so an id in a text means
+# nothing.
 POINT_ID_TEXT = re.compile(
     rf"\b(?:{PREVIOUS_ID}|{SELF_ID})?[{''.join(POINT_IDS.values())}]\d+\b")
 # The step change: how the period compares with the previous feedback,
@@ -741,10 +742,10 @@ def name_words(text):
     return [word for word in as_name(text).casefold().split("-") if word]
 
 
-def company_names(key):
-    """The names of the company setting `key`'s entries, such as each value
-    of company.values, in the config's order."""
-    return [next(iter(entry.values())) for entry in company_setting(key)]
+def value_names():
+    """The names of the company's values, company.values, in the config's
+    order."""
+    return [entry["value"] for entry in company_setting(VALUES)]
 
 
 def feedback_problems(feedback, kind, values):
@@ -932,17 +933,12 @@ def observations_content_problems(observations_content, data):
         elif cites and not text.strip():
             problems.append(f"{field} cites the self-reflection with no recap: the self-reflection only adds "
                             "detail to what the table's points show")
-        if points and not text.strip():
-            problems.append(f"{field} is empty: recap its table's points")
-        elif not points and text.strip():
+        if not points and text.strip():
             problems.append(
                 f"{field} must be empty, as its table holds no point")
-        elif problem := _length_problem(field, text, "context" if part == "context" else "recap"):
-            problems.append(problem)
-        elif ids := POINT_ID_TEXT.findall(text):
-            problems.append(
-                f"{field} names {', '.join(ids)}: say what the points show in words, and cite the "
-                "self-reflection's in self")
+        elif points:
+            problems += _text_problems(field, text, "context" if part == "context" else "recap",
+                                       "recap its table's points")
     return problems
 
 
@@ -975,14 +971,8 @@ def vs_values_content_problems(vs_values, data, ordered=True):
         field = f"{what}'s {line['value']}"
         if line["dot"] not in DOTS:
             problems.append(f"{field}'s dot must be one of {', '.join(DOTS)}")
-        if not line["line"].strip():
-            problems.append(
-                f"{field}'s line is empty: say in a sentence how the person shows the value")
-        elif problem := _length_problem(f"{field}'s line", line["line"], "vs_value"):
-            problems.append(problem)
-        elif ids := POINT_ID_TEXT.findall(line["line"]):
-            problems.append(f"{field}'s line names {', '.join(ids)}: say what the points show in words, and cite "
-                            "them in evidence")
+        problems += _text_problems(f"{field}'s line", line["line"], "vs_value",
+                                   "say in a sentence how the person shows the value")
         evidence = line["evidence"]
         if unknown := [item for item in evidence if item not in period | selfs]:
             problems.append(f"{field}'s evidence names {', '.join(unknown)}, not a point of going well or to "
@@ -1026,16 +1016,8 @@ def step_change_content_problems(step_change, data):
             and isinstance(step_change["summary"], str) and isinstance(step_change["rows"], list)):
         return [f"{what} must be {STEP_CHANGE_SHAPE}, as there is previous feedback"]
     baseline = feedback_points(previous)
-    problems = []
-    summary = step_change["summary"]
-    if not summary.strip():
-        problems.append(
-            f"{what}'s summary is empty: summarise how the period compares with the previous feedback")
-    elif problem := _length_problem(f"{what}'s summary", summary, "step_change"):
-        problems.append(problem)
-    elif ids := POINT_ID_TEXT.findall(summary):
-        problems.append(f"{what}'s summary names {', '.join(ids)}: say what the points show in words, as ids "
-                        "belong only in the rows' evidence")
+    problems = _text_problems(f"{what}'s summary", step_change["summary"], "step_change",
+                              "summarise how the period compares with the previous feedback")
     period = period_points(data["observations"])
     seen = []
     for number, row in enumerate(step_change["rows"], 1):
@@ -1173,8 +1155,8 @@ def _text_problems(field, text, part, empty):
     if problem := _length_problem(field, text, part):
         return [problem]
     if ids := POINT_ID_TEXT.findall(text):
-        return [f"{field} names {', '.join(ids)}: say what the points show in words, as ids belong only in its "
-                "evidence"]
+        return [f"{field} names {', '.join(ids)}: say what the points show in words: ids go only in the fields "
+                "that cite points, evidence or self"]
     return []
 
 

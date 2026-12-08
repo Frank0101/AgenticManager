@@ -14,10 +14,8 @@ from common import (NOTES, NOTES_END, PERSON, descendants, graph_path, journal_d
                     parse_blocks, write_prep_file, read_prep_file)
 import reading
 
-ANSWER = """{"going_well": [{"point": "Presented the billing migration to the wider team, to a great reception",
-                "values": ["<each company value it clearly shows or calls for, at most 2>"], "cites": [3, 7]}],
- "to_improve": [{"point": "...", "values": [], "cites": [12]}],
- "context": [{"point": "...", "cites": [1]}]}"""
+ANSWER = reading.judge_answer(
+    "Presented the billing migration to the wider team, to a great reception", [3, 7], 1)
 
 
 # Gathering the notes.

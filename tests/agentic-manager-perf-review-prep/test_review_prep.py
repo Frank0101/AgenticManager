@@ -13,8 +13,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
 import common  # noqa: E402
 import review_prep  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import (OBSERVATIONS_CONTENT, PREP, REVIEW_BRIEF, REVIEW_CONTENT, STEP_CHANGE_CONTENT,  # noqa: E402
-                          VS_VALUES_CONTENT, WORK_IMPACT_CONTENT, temp_output, write_prep)
+from prep_fixture import PREP, REVIEW_BRIEF, REVIEW_CONTENT, temp_output, write_prep  # noqa: E402
 
 
 class ReviewPrepTest(unittest.TestCase):

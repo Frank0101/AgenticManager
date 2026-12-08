@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "skills",
 import common  # noqa: E402
 import make_brief  # noqa: E402
 sys.path.insert(0, TEST_DIR)
-from prep_fixture import VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA, PERSON, PREP, STEP_CHANGE_BRIEF, VALUES, WORK_IMPACT_BRIEF, temp_output, write_prep  # noqa: E402
+from prep_fixture import VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA, PERSON, PREP, STEP_CHANGE_BRIEF, WORK_IMPACT_BRIEF, temp_output, write_prep  # noqa: E402
 
 
 class MakeBriefTest(unittest.TestCase):

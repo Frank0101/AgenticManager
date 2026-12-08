@@ -24,10 +24,8 @@ READER_ANSWER = """{"searched": [
 READER_HELP = """\
   searched    every range of days you searched, one entry per range of each of the two searches, with the pages you read: for each search, together they cover every day of the month
   items       every conversation that could be part of a pattern, each {"date": ..., "link": ..., "description": ...}, the link copied exactly as the search gives it"""
-JUDGE_ANSWER = """{"going_well": [{"point": "Posted the rollout plan in a cross-team channel, which prompted three follow-up questions",
-                "values": ["<each company value it clearly shows or calls for, at most 2>"], "cites": [3, 41]}],
- "to_improve": [{"point": "...", "values": [], "cites": [12]}],
- "context": [{"point": "...", "cites": [7]}]}"""
+JUDGE_ANSWER = reading.judge_answer(
+    "Posted the rollout plan in a cross-team channel, which prompted three follow-up questions", [3, 41], 7)
 
 
 def parts(prep):

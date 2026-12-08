@@ -1,7 +1,5 @@
-"""End-to-end tests for skills/agentic-manager-perf-review-prep/scripts/find_jira_account.py,
-init_prep.py, find_person.py, set_identities.py, rules.py, set_summary.py,
-read_notes.py, fetch_work.py, read_notion.py, set_notion.py, read_slack.py, prepare_report.py,
-set_observations.py, set_step_change.py and finish_report.py: they run each as a script, as the agent does, from looking the person up in Jira and
+"""End-to-end tests for skills/agentic-manager-perf-review-prep/scripts/: they run the scripts that
+build a prep, each as a script, as the agent does, from looking the person up in Jira and
 starting the prep on the account found, through who the
 person is in each other source, the current manager feedback, the other feedback
 and the previous feedback, the manager's notes, the person's work and their Slack

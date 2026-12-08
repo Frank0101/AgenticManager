@@ -10,7 +10,7 @@ import os
 from build_data import data_problems
 from check_report import report_problems
 from common import (REVIEW_BRIEF, REVIEW_CONTENT, review_content_problems, company_setting, CHART_FILES, CHARTS_DIR,
-                    DATA, FEEDBACK_FILES, PERSON, RAW_DIR, SOURCES, SUMMARY_FILES, VALUES, agent_files, company_names,
+                    DATA, FEEDBACK_FILES, PERSON, RAW_DIR, SOURCES, SUMMARY_FILES, VALUES, agent_files, value_names,
                     expected_files, feedback_problems, folder_problem, person_problems, prep_dir, read_raw_work,
                     report_name, sources_problems, summary_problems, read_prep_file)
 import read_notes
@@ -35,7 +35,7 @@ def check_prep(prep, today=None):
     person = read.get(PERSON)
     person_errors = person_problems(
         person, today or date.today()) if PERSON in read else []
-    values = company_names(VALUES)
+    values = value_names()
     # Once the prep is complete, the person is in every source.
     rules = {PERSON: lambda value: person_errors + (
         sources_problems(value.get("sources"), SOURCES) if isinstance(value, dict) else []),

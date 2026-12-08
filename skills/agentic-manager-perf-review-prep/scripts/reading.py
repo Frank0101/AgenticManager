@@ -14,9 +14,9 @@ import os
 from dataclasses import dataclass
 from typing import Callable
 
-from common import (add_prep_argument, here_document, EXAMPLE_PREP, newest, FOLDER_NAME, DESCRIPTION_WORDS,
+from common import (add_prep_argument, here_document, EXAMPLE_PREP, MAX_VALUES, newest, FOLDER_NAME, DESCRIPTION_WORDS,
                     MAX_DESCRIPTION_WORDS, PERSON, PROTOCOL, POINT_LIMITS, RAW_DIR, summary_help, SUMMARY_PARTS, VALUES,
-                    WEB_LINK, clear_folder, company_names, company_setting, days_between, fill_protocol, is_point,
+                    WEB_LINK, clear_folder, value_names, company_setting, days_between, fill_protocol, is_point,
                     json_text, latest_day, library_command, newest_key, period_days, point_fields, point_shape,
                     prep_dir, read_json, script_command, stdin_json, submit_section, summary_problems, task_line,
                     word_count, work_folder, write_prep_file, write_task_file, read_prep_file)
@@ -80,9 +80,11 @@ def command_line(source, description, argv=None):
         description=description, epilog=input_help(source), formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     start_help = (f"gather the {source.what}'s source and write the tasks, for the subagents that read it; prints one "
-                  "line of JSON: what was gathered, and the tasks' lines, 'Task <name>: <path>'"
-                  + (", and judge, the judge's, its file written once every part is submitted, unless none listed anything" if source.readers
-                     else ", or path, the empty summary's, with nothing to read"))
+                  "line of JSON: what was gathered, and "
+                  + ("the tasks' lines, 'Task <name>: <path>', and judge, the judge's, its file written once every part "
+                     "is submitted, unless none listed anything" if source.readers
+                     else "task, the line that hands out the judge's task, 'Task <name>: <path>', or path, the empty "
+                     "summary's, with nothing to read"))
     submit_help = ("check the answer, JSON on stdin, and write it; prints one line of JSON: path, the summary's"
                    if not source.readers else
                    "check the answer, JSON on stdin: a part's items, or, with no --task, the judge's summary; prints "
@@ -111,10 +113,11 @@ def command_line(source, description, argv=None):
 def start(source, prep):
     """Gather the source of the prep `prep` and write its tasks, one for each
     part the readers read, or the judge's alone, with the items the script
-    lists written to _raw; returns what was gathered and the tasks' lines,
-    'Task <name>: <path>', and the judge's, its file written once every part
-    is submitted. With nothing to read, it records the empty summary and
-    returns its path instead."""
+    lists written to _raw; returns what was gathered and, with readers, the
+    parts' tasks' lines, 'Task <name>: <path>', and the judge's, its file
+    written once every part is submitted, or else task, the judge's line.
+    With nothing to read, it records the empty summary and returns its path
+    instead."""
     material = source.gather(prep) if source.gather else None
     clear_folder(work_dir(source, prep))
     clear_folder(raw_path(source, prep))
@@ -201,6 +204,17 @@ def input_help(source, task=None):
 
 
 # The tasks.
+
+def judge_answer(point, cites, context_cite):
+    """The shape of a judge's answer, for its help: a going-well point,
+    `point`, citing `cites`, with up to MAX_VALUES values, and a context
+    point citing `context_cite`."""
+    return (f'{{"going_well": [{{"point": "{point}",\n'
+            f'                "values": ["<each company value it clearly shows or calls for, at most {MAX_VALUES}>"], '
+            f'"cites": {json.dumps(cites)}}}],\n'
+            ' "to_improve": [{"point": "...", "values": [], "cites": [12]}],\n'
+            f' "context": [{{"point": "...", "cites": [{context_cite}]}}]}}')
+
 
 def reader_task(source, prep, task, part):
     """The text of the task of the part `task`, `part` its days: its
@@ -289,7 +303,7 @@ def answer_problems(source, parts, items, days):
                      if not all(number <= len(items) for number in point["cites"])]
     if problems:
         return problems
-    return summary_problems(with_evidence(parts, items), what, company_names(VALUES), days, source.undated_context)
+    return summary_problems(with_evidence(parts, items), what, value_names(), days, source.undated_context)
 
 
 def with_evidence(parts, items):

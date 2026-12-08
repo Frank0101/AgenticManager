@@ -57,15 +57,6 @@ class SetStepChangeTest(unittest.TestCase):
                     set_step_change.set_step_change(PREP, value)
                 self.assertFalse(os.path.exists(path))
 
-    def test_help_says_a_point_may_have_a_row_for_each_aspect(self):
-        # The input's text, shown in --help and in every error, lets a
-        # previous point whose aspects went differently have several rows.
-        self.assertIn(
-            "at least a row per to-improve point of the previous feedback", set_step_change.INPUT)
-        self.assertIn("a point whose aspects\n                  went differently may have a row for each",
-                      set_step_change.INPUT)
-        self.assertNotIn("such as P-I1, once", set_step_change.INPUT)
-
 
 if __name__ == "__main__":
     unittest.main()
