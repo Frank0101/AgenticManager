@@ -38,7 +38,7 @@ perf-review-preps/
     └── Jane-Doe_Review_Prep.md       finish_report.py writes
 ```
 
-To change a prep that is already done, as the manager asks, go straight to [step 10](#10-change-a-finished-prep), without the prerequisite.
+To use or change a prep that is already done, as the manager asks, go straight to [step 10](#10-after-the-prep), without the prerequisite.
 
 ## Prerequisite
 
@@ -134,15 +134,21 @@ An agent that wrote none of the report reviews what step 6's agents wrote agains
 
 ## 9. Tell the manager
 
-Say the prep is ready, with a Markdown link to its report. Don't recap the report; add only a doubt about your own judgment that it doesn't show, such as a summary you weren't sure how to weigh. If step 1's `temporary` is `true`, add that the folder is temporary and setting `output.root` in the config keeps preps.
+Say the prep is ready, with a Markdown link to its report. Don't recap the report; add only a doubt about your own judgment that it doesn't show, such as a summary you weren't sure how to weigh. Then say, in one line, that the prep is also the evidence to discuss the person from, or to write other documents with, such as notes for a calibration, a 1:1 script or the text of the manager feedback. If step 1's `temporary` is `true`, add that the folder is temporary and setting `output.root` in the config keeps preps.
 
-## 10. Change a finished prep
+## 10. After the prep
 
-Once a prep is done, the manager may ask you to change it. Work only from what they already know: the prep's files, their notes, the links already in those files and what they tell you. Never search Slack or Notion again.
+Once a prep is done, the manager may ask you about the person, for another document from the prep or to change it. Work only from what they already know: the prep, their notes, the links already in those files and what they tell you. Never search Slack or Notion again.
+
+### Using it
+
+Of the prep, read its JSON files, not `_raw` nor the report, resting every claim on the points and items it comes from, checking their sources, and saying whose a judgement is. The rules of [Writing to the manager](#writing-to-the-manager) apply, and no customer data.
+
+### Changing it
 
 Before each change the manager asks for, run `python3 ${CLAUDE_SKILL_DIR}/scripts/backup_prep.py save --prep <prep>` once: it keeps the prep as it is before the change. If the manager asks to undo it, run `python3 ${CLAUDE_SKILL_DIR}/scripts/backup_prep.py restore --prep <prep>`, with no save before it.
 
-Make each change where the report's text comes from, in a feedback of step 3 or in the notes, never in what the skill writes from them: the notes' summary, what step 6 writes and the report; then run again only the steps that follow and tell the manager as in step 9:
+Make each change where the report's text comes from, in a feedback of step 3 or in the notes, never in what the skill writes from them: the notes' summary, what step 6 writes and the report; then run again only the steps that follow and say the prep is ready, with the link and any doubt, as step 9 does:
 
 - **The manager has updated their notes.** Read them again up to today with `python3 ${CLAUDE_SKILL_DIR}/scripts/read_notes.py start --prep <prep> --until-today`, hand out its task as in step 4, then run steps 6 to 8.
 - **The manager brings or changes a feedback of step 3**, such as the person's self-reflection or late feedback from someone else that they didn't have then, or adding to one, cutting it or replacing part or all of it. Something they tell you in chat, such as a note of their own, goes into the current manager feedback, feedback from someone else into the other feedback, and the person's own reflection into the self-reflection. Update its summary as [Summaries](#summaries) says, record it whole again with `python3 ${CLAUDE_SKILL_DIR}/scripts/set_summary.py --prep <prep> --of <manager|other|previous|self>`, then run steps 6 to 8.
