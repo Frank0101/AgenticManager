@@ -246,16 +246,6 @@ class CommonTest(unittest.TestCase):
                 else:
                     self.assertIn(expected, " ".join(problems))
 
-    def test_day_ranges(self):
-        # Consecutive days make one range, a day alone stays alone, and the
-        # ranges are named in order.
-        cases = [([], ""), (["2026-09-01"], "2026-09-01"), (["2026-09-01", "2026-09-02"], "2026-09-01 to 2026-09-02"),
-                 (["2026-08-31", "2026-09-01", "2026-09-02", "2026-09-05", "2026-10-01", "2026-10-02"],
-                  "2026-08-31 to 2026-09-02, 2026-09-05, 2026-10-01 to 2026-10-02")]
-        for days, expected in cases:
-            with self.subTest(days):
-                self.assertEqual(common.day_ranges(days), expected)
-
     def test_period_days(self):
         # Every day of the period, its first and last too.
         days = common.period_days(PERSON)

@@ -7,22 +7,19 @@ feedback point left without a row, is refused while it is being written,
 not at the end. It is written whole each time, so a correction is one more
 call with every row.
 """
-import argparse
-import json
-import os
+from common import (EXAMPLE_PREP, STEP_CHANGE_CONTENT, STEP_CHANGE_PARTS, WORDS, content_main, here_document,
+                    record_content, step_change_content_problems)
 
-from common import (add_prep_argument, DATA, WORDS, STEP_CHANGE_CONTENT, STEP_CHANGE_PARTS,
-                    step_change_content_problems, prep_dir, read_json, stdin_json, write_prep_file)
+EXAMPLE = """\
+{"summary": "One or more paragraphs.",
+ "rows": [{"previous_point": "P-I1", "change": "improved", "evidence": ["G2"]},
+          {"previous_point": "P-I2", "change": "improved", "evidence": []},
+          {"previous_point": "P-G1", "change": "worsened", "evidence": ["I1", "I3"]},
+          {"previous_point": null, "change": "new_context", "evidence": ["C1"]}]}"""
 
 INPUT = f"""Input, on stdin: the step change, such as:
 
-  python3 set_step_change.py --prep Jane-Doe_26-11-10 <<'END_OF_INPUT'
-  {{"summary": "One or more paragraphs.",
-   "rows": [{{"previous_point": "P-I1", "change": "improved", "evidence": ["G2"]}},
-            {{"previous_point": "P-I2", "change": "improved", "evidence": []}},
-            {{"previous_point": "P-G1", "change": "worsened", "evidence": ["I1", "I3"]}},
-            {{"previous_point": null, "change": "new_context", "evidence": ["C1"]}}]}}
-  END_OF_INPUT
+{here_document(f"python3 set_step_change.py --prep {EXAMPLE_PREP}", EXAMPLE, "  ")}
 
   summary       how the period compares with the brief's previous feedback,
                 about {WORDS["step_change"]} words, fewer when little changed
@@ -47,21 +44,12 @@ def set_step_change(prep, value):
     step_change_content.json, after checking it against its data.json;
     returns the file's path. Exits, writing nothing, with every problem and
     the input."""
-    data = read_json(os.path.join(prep_dir(prep), DATA))
-    if problems := step_change_content_problems(value, data):
-        raise SystemExit("; ".join(problems) + "\n\n" + INPUT)
-    return write_prep_file(prep, STEP_CHANGE_CONTENT, value)
+    return record_content(prep, STEP_CHANGE_CONTENT, value, step_change_content_problems, INPUT)
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(
-        description="Record the step change from the previous feedback in the prep's step_change_content.json.",
-        epilog=INPUT, formatter_class=argparse.RawDescriptionHelpFormatter)
-    add_prep_argument(parser)
-    args = parser.parse_args(argv)
-    value = stdin_json(INPUT)
-    print(json.dumps({"path": set_step_change(
-        args.prep, value)}, ensure_ascii=False))
+    content_main("Record the step change from the previous feedback in the prep's step_change_content.json.",
+                 INPUT, set_step_change, argv)
 
 
 if __name__ == "__main__":

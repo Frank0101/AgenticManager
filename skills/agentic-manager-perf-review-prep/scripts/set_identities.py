@@ -10,24 +10,24 @@ every source in it.
 """
 import argparse
 import json
-import os
 
-from common import (add_prep_argument, JIRA_SOURCE, PERSON, SOURCES, prep_dir, read_json, sources_problems, stdin_json,
-                    write_prep_file)
+from common import (add_prep_argument, read_prep_file, EXAMPLE_PREP, here_document,
+                    JIRA_SOURCE, PERSON, SOURCES, sources_problems, stdin_json, write_prep_file)
 
 # The sources the manager confirms here: every one but Jira's.
 OTHER_SOURCES = tuple(source for source in SOURCES if source != JIRA_SOURCE)
+EXAMPLE = """\
+{
+  "github-cli": {"id": "janedoe", "name": "Jane Doe"},
+  "notion-mcp": {"id": "2a4c1e8f-1234-4abc-9def-0123456789ab", "name": "Jane Doe"},
+  "slack-mcp": {"id": "U012AB3CD", "name": "Jane Doe"},
+  "logseq-fs": {"links": ["Jane", "Jane Promotion"]}
+}"""
+
 INPUT = """Input, on stdin: every source but jira-api, which init_prep.py recorded,
 each as the manager confirmed it, such as:
 
-  python3 set_identities.py --prep Jane-Doe_26-11-10 <<'END_OF_INPUT'
-  {
-    "github-cli": {"id": "janedoe", "name": "Jane Doe"},
-    "notion-mcp": {"id": "2a4c1e8f-1234-4abc-9def-0123456789ab", "name": "Jane Doe"},
-    "slack-mcp": {"id": "U012AB3CD", "name": "Jane Doe"},
-    "logseq-fs": {"links": ["Jane", "Jane Promotion"]}
-  }
-  END_OF_INPUT
+""" + here_document(f"python3 set_identities.py --prep {EXAMPLE_PREP}", EXAMPLE, "  ") + """
 
   id      the account's id: the GitHub login, the Notion user's id or the
           Slack user's id
@@ -46,13 +46,12 @@ def set_identities(prep, identities):
     the prep `prep`'s person.json, keeping the person, the period and the
     Jira account, after checking them; returns the file's path and every
     source it records. Exits, writing nothing, with every problem."""
-    path = os.path.join(prep_dir(prep), PERSON)
     if isinstance(identities, dict) and JIRA_SOURCE in identities:
         raise SystemExit(f"leave {JIRA_SOURCE} out: the Jira account was found in step 1, "
                          f"and init_prep.py recorded it\n\n{INPUT}")
     if problems := sources_problems(identities, OTHER_SOURCES):
         raise SystemExit("; ".join(problems) + "\n\n" + INPUT)
-    person = read_json(path)
+    person = read_prep_file(prep, PERSON)
     sources = {JIRA_SOURCE: person["sources"][JIRA_SOURCE], **identities}
     return write_prep_file(prep, PERSON, {**person, "sources": sources}), sources
 

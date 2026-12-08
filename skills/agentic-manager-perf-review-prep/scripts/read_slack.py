@@ -7,10 +7,10 @@ pattern. A search is long, so a reader can stop early and sample: it declares
 the ranges it searched, and an answer that leaves a day of its month
 unsearched is refused. One judge then sees every month's items in one list.
 """
-import os
 from datetime import date, timedelta
 
-from common import PERSON, SLACK, day_ranges, days_between, months_of, prep_dir, read_json
+from common import (PERSON, SLACK, day_ranges,
+                    days_between, months_of, read_prep_file)
 import reading
 
 SEARCHES = ("sent", "mentioned")
@@ -33,7 +33,7 @@ JUDGE_ANSWER = """{"going_well": [{"point": "Posted the rollout plan in a cross-
 def parts(prep):
     """{task: {start, end}}: a task for each month of the period, such as
     month:2026-09, its first and last day, within the period."""
-    person = read_json(os.path.join(prep_dir(prep), PERSON))
+    person = read_prep_file(prep, PERSON)
     months = months_of(date.fromisoformat(
         person["start"]), date.fromisoformat(person["end"]))
     return {f"month:{month}": days for month, days in months.items()}
@@ -43,7 +43,7 @@ def reader_task_text(prep, task, part):
     """(protocol, body) of the task of a month: the person's Slack account and
     the filters that bound its searches, Slack's after: and before:
     excluding the day they name."""
-    account = read_json(os.path.join(prep_dir(prep), PERSON))[
+    account = read_prep_file(prep, PERSON)[
         "sources"]["slack-mcp"]
     after = date.fromisoformat(part["start"]) - timedelta(days=1)
     before = date.fromisoformat(part["end"]) + timedelta(days=1)

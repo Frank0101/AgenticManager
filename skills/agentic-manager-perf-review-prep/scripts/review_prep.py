@@ -9,8 +9,9 @@ import argparse
 import json
 import os
 
-from common import (add_prep_argument, DATA, FOLDER_NAME, PERSON, REVIEW_BRIEF, REVIEW_CONTENT, REVIEW_SHAPE, REVIEW_TASK, WORDS, agent_files,
-                    prep_dir, read_json, work_folder, write_prep_file, write_task_file)
+from common import (add_prep_argument, DATA, FOLDER_NAME, PERSON, REVIEW_BRIEF, REVIEW_CONTENT, REVIEW_SHAPE,
+                    REVIEW_TASK, WORDS, agent_files, prep_dir, work_folder, write_prep_file, write_task_file,
+                    read_prep_file)
 from make_brief import build_review_brief
 from prepare_report import section_task, task_text
 
@@ -20,10 +21,9 @@ def start(prep):
     data.json and what each step 6 agent wrote, then the review's task;
     returns {brief, task}: the brief's path and the line that hands the task
     out, 'Task review: <path>'."""
-    folder = prep_dir(prep)
-    person, data = (read_json(os.path.join(folder, name))
+    person, data = (read_prep_file(prep, name)
                     for name in (PERSON, DATA))
-    contents = {task: read_json(os.path.join(folder, name))
+    contents = {task: read_prep_file(prep, name)
                 for name, task, _ in agent_files()}
     brief = write_prep_file(
         prep, REVIEW_BRIEF, build_review_brief(person, data, contents))
@@ -38,7 +38,7 @@ def fix(prep):
     them, each with what was found and the path of its answer; returns
     {tasks}, the lines that hand them out, none when nothing was found."""
     folder = prep_dir(prep)
-    findings = read_json(os.path.join(folder, REVIEW_CONTENT))["findings"]
+    findings = read_prep_file(prep, REVIEW_CONTENT)["findings"]
     tasks = []
     for name, task, _ in agent_files():
         found = [finding["finding"]

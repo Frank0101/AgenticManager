@@ -9,9 +9,13 @@ from datetime import date, timedelta
 import html
 import re
 
-from common import (DOTS, VS_VALUES_HEADING, VS_VALUES_SUBTITLE, CITED_FEEDBACKS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, NOTION_KEY, BINS_PER_DECADE, CHART_IMAGE, CHARTS_DIR, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, GITHUB_CELLS, JIRA_CELLS, MAX_GROUPS,
-                    PAGES_HEADING, PREVIOUS_ID, SELF_ID, NOT_RAISED, STEP_CHANGE_CONTENT, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, SUMMARY_PARTS, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, average_text, details_text, link_href, period_points, point_id, reference_text, project_of, repo_code, repos_text, size_text, types_text,
-                    week_text)
+from common import (summary_text, DOTS, VS_VALUES_HEADING, VS_VALUES_SUBTITLE, CITED_FEEDBACKS, EARLIER_WORK_HEADING,
+                    WORK_PERIOD_HEADING, NOTION_KEY, BINS_PER_DECADE, CHART_IMAGE, CHARTS_DIR, OBSERVATION_HEADINGS,
+                    OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, GITHUB_CELLS, JIRA_CELLS, MAX_GROUPS,
+                    PAGES_HEADING, PREVIOUS_ID, SELF_ID, NOT_RAISED, STEP_CHANGE_CONTENT, STEP_CHANGE_HEADING,
+                    STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_SUBTITLE, STEP_CHANGES, SUMMARY_PARTS, WORK_IMPACT_HEADING,
+                    WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, average_text, details_text, link_href, period_points,
+                    point_id, reference_text, project_of, repo_code, repos_text, size_text, types_text, week_text)
 
 # The report's sections, in order, each where its heading starts it, the
 # heading marked as the agent's when the agent wrote its text, as the step
@@ -469,7 +473,7 @@ def _observations_problems(text, summaries, folder, observations_content):
     source, links, period), as a step change row or a value's line cites
     it."""
     def rows(part, cites):
-        found = [(None, text_of(point), source, [], "–")
+        found = [(None, summary_text(point), source, [], "–")
                  for source in ("manager", "other") for point in summaries[source][part]]
         for source in ("notes", "slack"):
             for point in summaries[source][part]:
@@ -484,10 +488,7 @@ def _observations_problems(text, summaries, folder, observations_content):
     def newest(item):
         return "~" if item["date"] is None else item["date"]
 
-    # A feedback's context point is a sentence alone.
-    def text_of(point):
-        return point if isinstance(point, str) else point["point"]
-    selfs = {point_id(part, number, SELF_ID): text_of(point)
+    selfs = {point_id(part, number, SELF_ID): summary_text(point)
              for part in SUMMARY_PARTS for number, point in enumerate(summaries["self"][part], 1)}
     sources = OBSERVATION_SOURCES | CITED_FEEDBACKS
     parts = dict(OBSERVATION_PART.findall(text))
@@ -560,7 +561,7 @@ def _baseline_labels(summary):
     if not any(summary.values()):
         return None
     return {point_id(part, number, PREVIOUS_ID): f"{OBSERVATION_HEADINGS[part]}: "
-            f"{point if isinstance(point, str) else point['point']}"
+            f"{summary_text(point)}"
             for part in SUMMARY_PARTS for number, point in enumerate(summary[part], 1)}
 
 

@@ -124,6 +124,23 @@ def is_day(value):
         return False
 
 
+def days_between(start, end):
+    """Every day from `start` to `end`, both as YYYY-MM-DD, in the same form."""
+    return [day.isoformat() for day in days(date.fromisoformat(start), date.fromisoformat(end))]
+
+
+def day_ranges(days):
+    """`days`, as YYYY-MM-DD in order, as the ranges of consecutive days they
+    make, "2026-09-01 to 2026-09-30, 2026-10-04": a single day alone."""
+    runs = []
+    for day in days:
+        if runs and date.fromisoformat(day) - date.fromisoformat(runs[-1][1]) == timedelta(days=1):
+            runs[-1][1] = day
+        else:
+            runs.append([day, day])
+    return ", ".join(first if first == last else f"{first} to {last}" for first, last in runs)
+
+
 def days(first, last):
     """Every day from the date `first` to the date `last`, both included, as
     dates."""

@@ -10,11 +10,10 @@ can differ. Notion and Slack are reached through their MCPs.
 """
 import argparse
 import json
-import os
 import subprocess
 
-from common import (add_prep_argument, JIRA_SOURCE, PERSON, commit_authors, gh_orgs, graph_path, links, name_words, notes,
-                    page_aliases, prep_dir, profile_name, read_json, require_gh, stops_on_failure)
+from common import (add_prep_argument, JIRA_SOURCE, PERSON, commit_authors, gh_orgs, graph_path, links, name_words,
+                    notes, page_aliases, profile_name, require_gh, stops_on_failure, read_prep_file)
 
 # The fewest letters a word of a link needs to be taken for a name, or a short
 # form of one, such as Al for Alan.
@@ -35,7 +34,7 @@ OUTPUT = """Prints one line of JSON:
 def find(prep, run=subprocess.run):
     """{person, email, github, vault}: who the person of the prep `prep`
     could be in GitHub and the vault."""
-    person = read_json(os.path.join(prep_dir(prep), PERSON))
+    person = read_prep_file(prep, PERSON)
     require_gh(run, "the person's GitHub account is found", "find_person.py")
     email, name = person["sources"][JIRA_SOURCE]["email"], person["person"]
     return {"person": name, "email": email, "github": github_candidates(email, run),

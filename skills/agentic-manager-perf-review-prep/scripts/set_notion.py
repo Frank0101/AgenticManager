@@ -8,22 +8,22 @@ miss what others edited after.
 """
 import argparse
 import json
-import os
 
-from common import (add_prep_argument, NOTION_LIMIT, PERSON, period_days, prep_dir, read_json, stdin_json,
-                    work_items, write_raw_work)
+from common import (add_prep_argument, EXAMPLE_PREP, here_document, NOTION_LIMIT, PERSON, period_days, stdin_json,
+                    work_items, write_raw_work, read_prep_file)
+
+EXAMPLE = """\
+{"created": [
+  {"start": "2026-07-01", "end": "2026-07-05",
+   "results": [{"id": "1a2b...", "title": "Billing migration plan", "url": "https://www.notion.so/...",
+                "type": "page", "timestamp": "2026-07-03T06:19:00.000Z", "path": "Engineering / Billing"}]},
+  {"start": "2026-07-06", "end": "2026-07-12", "results": []}
+ ]}"""
 
 INPUT = """Input, on stdin: every search made, each over a range of days, with its results
 exactly as the search returned them, such as:
 
-  python3 set_notion.py --prep Jane-Doe_26-11-10 <<'END_OF_INPUT'
-  {"created": [
-    {"start": "2026-07-01", "end": "2026-07-05",
-     "results": [{"id": "1a2b...", "title": "Billing migration plan", "url": "https://www.notion.so/...",
-                  "type": "page", "timestamp": "2026-07-03T06:19:00.000Z", "path": "Engineering / Billing"}]},
-    {"start": "2026-07-06", "end": "2026-07-12", "results": []}
-   ]}
-  END_OF_INPUT
+""" + here_document(f"python3 set_notion.py --prep {EXAMPLE_PREP}", EXAMPLE, "  ") + """
 
   created  the searches for pages the person created, a calendar week of the
            period each, Monday to Sunday, the first and last clipped to it,
@@ -45,7 +45,7 @@ def set_notion(prep, found):
     """Check the searches `found` against the prep `prep`'s period and write
     them to Notion's raw file; returns its path. Exits, writing nothing, with
     every problem."""
-    period = period_days(read_json(os.path.join(prep_dir(prep), PERSON)))
+    period = period_days(read_prep_file(prep, PERSON))
     return write_raw_work(prep, "notion", found, period, "\n\n" + INPUT)
 
 

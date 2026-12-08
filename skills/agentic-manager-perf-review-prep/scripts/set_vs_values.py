@@ -7,24 +7,23 @@ it is being written, not at the end; the script orders them, as an order is
 no judgement. They are written whole each time, so a correction is one more
 call with every line.
 """
-import argparse
-import json
-import os
+from functools import partial
 
-from common import (add_prep_argument, DATA, VS_VALUES_CONTENT, WORDS, prep_dir, read_json, stdin_json, vs_values_content_problems, vs_values_order,
-                    write_prep_file)
+from common import (EXAMPLE_PREP, VS_VALUES_CONTENT, WORDS, content_main, here_document, record_content,
+                    vs_values_content_problems, vs_values_order)
+
+EXAMPLE = """\
+{"values": [
+  {"value": "Ownership", "dot": "green",
+   "line": "Owned the billing migration end to end, though delays were flagged late.",
+   "evidence": ["G1", "G2", "I3"]},
+  {"value": "Teamwork", "dot": "black",
+   "line": "Explained an outage to the teams around them, too little to judge.",
+   "evidence": ["G3"]}]}"""
 
 INPUT = f"""Input, on stdin: a line for each company value, such as:
 
-  python3 set_vs_values.py --prep Jane-Doe_26-11-10 <<'END_OF_INPUT'
-  {{"values": [
-    {{"value": "Ownership", "dot": "green",
-     "line": "Owned the billing migration end to end, though delays were flagged late.",
-     "evidence": ["G1", "G2", "I3"]}},
-    {{"value": "Teamwork", "dot": "black",
-     "line": "Explained an outage to the teams around them, too little to judge.",
-     "evidence": ["G3"]}}]}}
-  END_OF_INPUT
+{here_document(f"python3 set_vs_values.py --prep {EXAMPLE_PREP}", EXAMPLE, "  ")}
 
   values       a line for each company value, each once, in any order: the
                script orders them by dot, then by how many points they cite,
@@ -45,21 +44,13 @@ def set_vs_values(prep, value):
     """Write `value`, the line on each company value, to the prep `prep`'s
     vs_values_content.json, ordered by vs_values_order(), after checking it
     against its data.json; returns the file's path. Exits, writing nothing, with every problem."""
-    data = read_json(os.path.join(prep_dir(prep), DATA))
-    if problems := vs_values_content_problems(value, data, ordered=False):
-        raise SystemExit("; ".join(problems) + "\n\n" + INPUT)
-    return write_prep_file(prep, VS_VALUES_CONTENT, {"values": vs_values_order(value["values"])})
+    return record_content(prep, VS_VALUES_CONTENT, value, partial(vs_values_content_problems, ordered=False), INPUT,
+                          lambda value, _: {"values": vs_values_order(value["values"])})
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(
-        description="Record the line on each company value in the prep's vs_values_content.json.",
-        epilog=INPUT, formatter_class=argparse.RawDescriptionHelpFormatter)
-    add_prep_argument(parser)
-    args = parser.parse_args(argv)
-    value = stdin_json(INPUT)
-    print(json.dumps({"path": set_vs_values(
-        args.prep, value)}, ensure_ascii=False))
+    content_main("Record the line on each company value in the prep's vs_values_content.json.",
+                 INPUT, set_vs_values, argv)
 
 
 if __name__ == "__main__":

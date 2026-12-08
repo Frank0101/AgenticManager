@@ -8,9 +8,9 @@ period, and nothing is read from the config.
 """
 import argparse
 import json
-import os
 
-from common import add_prep_argument, FOLDER_NAME, NOTION_LIMIT, PERSON, calendar_weeks, prep_dir, read_json, script_command, submit_section, work_folder, write_task_file
+from common import (add_prep_argument, FOLDER_NAME, NOTION_LIMIT, PERSON, calendar_weeks, script_command,
+                    submit_section, work_folder, write_task_file, read_prep_file)
 from reading import person_section, read_protocol
 
 ANSWER = """{"created": [
@@ -23,7 +23,7 @@ def start(prep):
     """Write the task of the prep `prep` to its working folder; returns the
     line that hands it out, 'Task notion: <path>', and how many searches it
     lists."""
-    person = read_json(os.path.join(prep_dir(prep), PERSON))
+    person = read_prep_file(prep, PERSON)
     lines = search_lines(person)
     folder = work_folder(FOLDER_NAME, prep, "notion")
     return {"task": write_task_file(folder, "notion", task_text(prep, person, lines)), "searches": len(lines)}

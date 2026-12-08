@@ -15,7 +15,7 @@ from datetime import tzinfo
 LIB_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)),
                        "..", "..", "agentic-manager-utils-lib")
 sys.path.insert(0, LIB_DIR)
-from agentic_manager.output_file import read_json, write_output_file, write_output_json  # noqa: E402,F401
+from agentic_manager.output_file import read_json, write_output_file, write_output_json, write_run_json  # noqa: E402,F401
 from agentic_manager.text import CHART_IMAGE, chunks, HEADING, INLINE_LINK, SMALL_TYPE, ai_marked, chart_image, html_table, as_name, display_date, link_text, number, plural, word_count  # noqa: E402,F401
 from agentic_manager.svg import GRID, INK, MUTED, SURFACE, legend, nice_step, svg, text, text_width  # noqa: E402,F401
 from agentic_manager.output_folder import CHARTS_DIR, RAW_DIR, document_name, folder_problem, new_run, run_folder  # noqa: E402,F401
@@ -228,8 +228,7 @@ def report_folder(report):
 def write_report_json(report, name, payload):
     """Write `payload` as indented JSON to the file `name` of the report
     folder `report`, through the shared writer; returns the file's path."""
-    path, _ = write_output_json(REPORTS_FOLDER, f"{report}/{name}", payload)
-    return path
+    return write_run_json(REPORTS_FOLDER, report, name, payload)
 
 
 def write_report_text(report, name, text):

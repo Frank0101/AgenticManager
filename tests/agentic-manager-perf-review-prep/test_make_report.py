@@ -15,6 +15,7 @@ import build_data  # noqa: E402
 import check_report  # noqa: E402
 import common  # noqa: E402
 import make_report  # noqa: E402
+from agentic_manager.text import SMALL_TYPE  # noqa: E402
 sys.path.insert(0, TEST_DIR)
 from prep_fixture import (BLACK_VS_VALUES, VS_VALUES_CONTENT, NO_EARLIER_WORK_IMPACT, POINT_WORK_IMPACT, WORK_IMPACT_CONTENT, OBSERVATIONS_CONTENT, STEP_CHANGE_CONTENT, CONTEXT_STEP_CHANGE, CONTEXT_DATA, DATA, DATA_NO_EPIC_FIRST, PERSON,  # noqa: E402
                           REPORT_FOLDER, SUMMARIES)
@@ -33,7 +34,7 @@ class MakeReportTest(unittest.TestCase):
         # The Notion pages, the most recent week first, each week named once
         # beside its pages, in small type.
         self.assertIn(
-            f'<table width="100%" style="{common.SMALL_TYPE}">', report)
+            f'<table width="100%" style="{SMALL_TYPE}">', report)
         self.assertIn('<tr valign="top"><td rowspan="1">10–16 Aug</td><td>'
                       '<a href="https://www.notion.so/billing-plan">Billing plan</a></td><td>'
                       'Engineering</td></tr>', report)

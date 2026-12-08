@@ -9,10 +9,10 @@ import os
 
 from build_data import data_problems
 from check_report import report_problems
-from common import (REVIEW_BRIEF, REVIEW_CONTENT, review_content_problems, company_setting, CHART_FILES, CHARTS_DIR, DATA, FEEDBACK_FILES, PERSON,
-                    RAW_DIR, SOURCES, SUMMARY_FILES, VALUES, agent_files,
-                    company_names, expected_files, feedback_problems, folder_problem, person_problems, prep_dir,
-                    read_json, read_raw_work, report_name, sources_problems, summary_problems)
+from common import (REVIEW_BRIEF, REVIEW_CONTENT, review_content_problems, company_setting, CHART_FILES, CHARTS_DIR,
+                    DATA, FEEDBACK_FILES, PERSON, RAW_DIR, SOURCES, SUMMARY_FILES, VALUES, agent_files, company_names,
+                    expected_files, feedback_problems, folder_problem, person_problems, prep_dir, read_raw_work,
+                    report_name, sources_problems, summary_problems, read_prep_file)
 import read_notes
 import read_slack
 
@@ -30,7 +30,7 @@ def check_prep(prep, today=None):
     if CHARTS_DIR in files and (problem := folder_problem(os.path.join(folder, CHARTS_DIR), set(CHART_FILES))):
         errors.append(
             f"{CHARTS_DIR}: {problem}, then run finish_report.py again")
-    read = {name: read_json(os.path.join(folder, name))
+    read = {name: read_prep_file(prep, name)
             for name in files - {RAW_DIR, report, CHARTS_DIR}}
     person = read.get(PERSON)
     person_errors = person_problems(

@@ -4,9 +4,14 @@ Every figure is one of data.json's facts, and every link one of its search
 addresses, so the report can't count differently from the model; the charts
 it shows are make_charts.py's.
 """
-from common import (DOTS, VS_VALUES_HEADING, VS_VALUES_SUBTITLE, CITED_FEEDBACKS, EARLIER_WORK_HEADING, WORK_PERIOD_HEADING, CHARTS_DIR, EPICS_CHART, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE, OBSERVATION_SOURCES, FOCUS_SHARE, FOLDER_NAME, GITHUB_CELLS, HEADINGS, JIRA_CELLS, PAGES_HEADING, REPOS_CHART,
-                    NOT_RAISED, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_ROW, STEP_CHANGE_SUBTITLE, STEP_CHANGES, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, work_evidence, chart_image, html_table, period_points, feedback_points, average_text, details_text, esc, link_href, reference_text, number, prep_dir, report_name, repo_code, repos_text, shown, size_text, types_text, week_text,
-                    write_output_file)
+from common import (DOTS, VS_VALUES_HEADING, VS_VALUES_SUBTITLE, CITED_FEEDBACKS, EARLIER_WORK_HEADING,
+                    WORK_PERIOD_HEADING, CHARTS_DIR, EPICS_CHART, OBSERVATION_HEADINGS, OBSERVATIONS_SUBTITLE,
+                    OBSERVATION_SOURCES, FOCUS_SHARE, FOLDER_NAME, GITHUB_CELLS, HEADINGS, JIRA_CELLS, PAGES_HEADING,
+                    REPOS_CHART, NOT_RAISED, STEP_CHANGE_HEADING, STEP_CHANGE_NOT_APPLICABLE, STEP_CHANGE_SUBTITLE,
+                    STEP_CHANGES, WORK_IMPACT_HEADING, WORK_IMPACT_SUBTITLE, WORK_KINDS, ai_marked, work_evidence,
+                    chart_image, html_table, period_points, feedback_points, average_text, details_text, esc, link_href,
+                    reference_text, number, prep_dir, report_name, repo_code, repos_text, shown, size_text, types_text,
+                    week_text, write_output_file)
 
 
 def write_report(prep, person, data, observations_content, step_change_content, vs_values_content,

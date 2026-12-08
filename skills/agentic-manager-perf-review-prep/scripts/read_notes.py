@@ -10,8 +10,8 @@ where the notes are and what the task shows.
 import os
 from datetime import date
 
-from common import (NOTES, NOTES_END, PERSON, descendants, graph_path, journal_day, links, notes, notes_days, parse_blocks,
-                    prep_dir, read_json, write_prep_file)
+from common import (NOTES, NOTES_END, PERSON, descendants, graph_path, journal_day, links, notes, notes_days,
+                    parse_blocks, write_prep_file, read_prep_file)
 import reading
 
 ANSWER = """{"going_well": [{"point": "Presented the billing migration to the wider team, to a great reception",
@@ -28,8 +28,7 @@ def gather(prep):
     days notes_days() gives that link the person, by day, then the person's pages, from the
     links the manager confirmed, numbered from 1, a page with no date and its
     title as `page`."""
-    folder = prep_dir(prep)
-    person = read_json(os.path.join(folder, PERSON))
+    person = read_prep_file(prep, PERSON)
     wanted = {link.casefold()
               for link in person["sources"]["logseq-fs"]["links"]}
     days = set(notes_days(person))
@@ -80,7 +79,7 @@ def task_text(prep, content):
     then every note, numbered, with its day, or its page's title."""
     # The links the manager confirmed, so the subagent knows an alias or a tag
     # is the person.
-    person = read_json(os.path.join(prep_dir(prep), PERSON))
+    person = read_prep_file(prep, PERSON)
     wanted = person["sources"]["logseq-fs"]["links"]
     intro = (f"## The notes\n\nThe notes write {person['person']} as "
              f"{' or '.join(f'[[{link}]]' for link in wanted)}, or as a tag, such as #{wanted[0]}.\n\n")
@@ -93,8 +92,7 @@ def task_text(prep, content):
 def until_today(prep):
     """Record that the notes of the prep `prep` run to today, for a change to
     the finished prep: its NOTES_END, today, when later than the period."""
-    folder = prep_dir(prep)
-    person = read_json(os.path.join(folder, PERSON))
+    person = read_prep_file(prep, PERSON)
     today = date.today().isoformat()
     if today > person["end"]:
         write_prep_file(prep, PERSON, {**person, NOTES_END: today})

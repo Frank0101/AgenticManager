@@ -11,7 +11,8 @@ import json
 import os
 
 from check_prep import check_prep
-from common import add_prep_argument, DATA, PERSON, agent_files, prep_dir, read_json
+from common import (add_prep_argument, DATA, PERSON,
+                    agent_files, prep_dir, read_prep_file)
 from make_charts import write_charts
 from make_report import write_report
 
@@ -24,13 +25,12 @@ def finish(prep):
     writes nothing, and the report is null and the problems theirs, each
     naming its field."""
     folder = prep_dir(prep)
-    person, data = read_json(os.path.join(folder, PERSON)), read_json(
-        os.path.join(folder, DATA))
+    person, data = read_prep_file(prep, PERSON), read_prep_file(prep, DATA)
     missing = [f"{name} is missing: write it, as the {task} task says"
                for name, task, _ in agent_files() if not os.path.exists(os.path.join(folder, name))]
     if missing:
         return {"report": None, "problems": missing}
-    contents = [read_json(os.path.join(folder, name))
+    contents = [read_prep_file(prep, name)
                 for name, _, _ in agent_files()]
     if problems := [problem for (_, _, check), value in zip(agent_files(), contents)
                     for problem in check(value, data)]:

@@ -10,11 +10,10 @@ feedbacks' too.
 """
 import argparse
 import json
-import os
 
-from common import (add_prep_argument, WORK_IMPACT_TASK, work_evidence, VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA, OBSERVATION_HEADINGS, OBSERVATION_SOURCES, PERSON, STEP_CHANGE_BRIEF,
-                    VALUED_PARTS, WORK_IMPACT_BRIEF, prep_dir, read_json,
-                    write_prep_file)
+from common import (add_prep_argument, WORK_IMPACT_TASK, work_evidence, VS_VALUES_BRIEF, OBSERVATIONS_BRIEF, DATA,
+                    OBSERVATION_HEADINGS, OBSERVATION_SOURCES, PERSON, STEP_CHANGE_BRIEF, VALUED_PARTS,
+                    WORK_IMPACT_BRIEF, write_prep_file, read_prep_file)
 
 # Each item of the work in the work and its impact's brief is one line, its
 # key, title, status for an issue, and day, and an epic or repository named
@@ -28,8 +27,7 @@ def write_briefs(prep):
     """Write the prep `prep`'s observations_brief.json, step_change_brief.json,
     vs_values_brief.json and work_impact_brief.json from its person.json and
     data.json; returns their paths, in that order, the report's."""
-    folder = prep_dir(prep)
-    person, data = (read_json(os.path.join(folder, name))
+    person, data = (read_prep_file(prep, name)
                     for name in (PERSON, DATA))
     return [write_prep_file(prep, OBSERVATIONS_BRIEF, build_observations_brief(person, data)),
             write_prep_file(prep, STEP_CHANGE_BRIEF,

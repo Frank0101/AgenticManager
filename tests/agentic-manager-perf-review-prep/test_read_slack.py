@@ -89,7 +89,7 @@ class ReadSlackTest(unittest.TestCase):
                    "2026-11": answer("2026-11"), "2026-08": answer("2026-08", aug, {**sept, "date": "2026-08-31"})}
         for month in list(answers)[:-1]:
             self.assertEqual(reading.submit(read_slack.SOURCE, PREP, answers[month], f"month:{month}"),
-                             {"task": f"month:{month}", "items": len(answers[month]["items"])})
+                             {"task": f"month:{month}"})
         self.assertFalse(os.path.exists(judge))
         last = reading.submit(read_slack.SOURCE, PREP,
                               answers["2026-08"], "month:2026-08")

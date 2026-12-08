@@ -10,12 +10,11 @@ alone, which Jira doesn't always clear when an issue is reopened.
 """
 import argparse
 import json
-import os
 import subprocess
 
-from common import (add_prep_argument, JIRA_SOURCE, PARENT_FIELDS, PERSON, RAW_ITEM_FIELDS, dated_query, fetched, JiraClient, gh_orgs, is_sub_task, period_days,
-                    prep_dir, read_json, require_gh, authored_searches, search_pulls, selection, stops_on_failure, WORK_LISTS,
-                    write_raw_work)
+from common import (add_prep_argument, JIRA_SOURCE, PARENT_FIELDS, PERSON, RAW_ITEM_FIELDS, dated_query, fetched,
+                    JiraClient, gh_orgs, is_sub_task, period_days, require_gh, authored_searches, search_pulls,
+                    selection, stops_on_failure, WORK_LISTS, write_raw_work, read_prep_file)
 
 # What is fetched is what the raw files must hold, and each issue's or story's
 # parent, which gives its epic.
@@ -45,8 +44,7 @@ def fetch(prep, client=None, run=subprocess.run):
     files; returns where they are and how many items each list holds. Exits
     before reading anything when gh can't be used, so Jira isn't read for
     nothing."""
-    folder = prep_dir(prep)
-    person = read_json(os.path.join(folder, PERSON))
+    person = read_prep_file(prep, PERSON)
     require_gh(run, "the person's pull requests are fetched", "fetch_work.py")
     raws = {"jira": jira_raw(client or JiraClient(), person["sources"][JIRA_SOURCE]["id"], person),
             "github": github_raw(person["sources"]["github-cli"]["id"], person, run)}

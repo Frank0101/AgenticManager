@@ -8,7 +8,9 @@ figure. The rules of each file are one function, applied when it is written
 and by the final check, so the two can't differ. Scripts import the shared
 library's names from here, so they don't depend on the order of their imports.
 """
-from datetime import date, timedelta
+from datetime import date
+import argparse
+import json
 from urllib.parse import quote
 import os
 import re
@@ -25,13 +27,13 @@ from agentic_manager.failures import stops_on_failure  # noqa: E402,F401
 from agentic_manager.github import authored_searches, commit_authors, gh_orgs, profile_name, dated_query, pull_search_url, require_gh, search_pulls, selection  # noqa: E402,F401
 from agentic_manager.jira import JiraClient, browse_url, is_sub_task, plain_text, project_of, search_url as jira_search_url  # noqa: E402,F401
 from agentic_manager.logseq import descendants, graph_path, journal_day, links, notes, page_aliases, page_title, parse_blocks  # noqa: E402,F401
-from agentic_manager.output_file import json_text, read_json, write_output_file, write_output_json  # noqa: E402,F401
+from agentic_manager.output_file import json_text, read_json, write_output_file, write_output_json, write_run_json  # noqa: E402,F401
 from agentic_manager.protocol import fill as fill_protocol  # noqa: E402,F401
 from agentic_manager.output_folder import CHARTS_DIR, RAW_DIR, clear_folder, folder_problem, new_run, run_document, run_folder, work_folder  # noqa: E402,F401
-from agentic_manager.period import add_period_arguments, calendar_weeks, calendar_week, days, is_day, months_of, period_problem, shown  # noqa: E402,F401
+from agentic_manager.period import add_period_arguments, calendar_weeks, calendar_week, day_ranges, days_between, is_day, months_of, period_problem, shown  # noqa: E402,F401
 from agentic_manager.tasks import submit_section, task_line, write_task as write_task_file  # noqa: E402,F401
 from agentic_manager.svg import GRID, SURFACE, INK, MUTED, arc_segment, esc, legend, nice_step, svg, text, text_width  # noqa: E402,F401
-from agentic_manager.text import CHART_IMAGE, SMALL_TYPE, ai_marked, chart_image, html_table, as_name, number, plural, word_count  # noqa: E402,F401
+from agentic_manager.text import CHART_IMAGE, ai_marked, chart_image, html_table, as_name, number, plural, word_count  # noqa: E402,F401
 
 # How to write a point and pick its values, with their examples, lives in the
 # protocol's shared part _point.md, the one place for them: the notes' and Slack's tasks
@@ -42,6 +44,8 @@ PROTOCOL = os.path.join(os.path.dirname(
 # The skill's output folder, and a prep folder's files in it: the person the
 # manager confirmed, which every later step reads rather than being told again.
 FOLDER_NAME = "perf-review-preps"
+# The prep a help's command to copy names.
+EXAMPLE_PREP = "Jane-Doe_26-11-10"
 PERSON = "person.json"
 # The person's fields: the person as the manager named them, the name every
 # message to the manager and every summary uses; the period's first and last
@@ -364,6 +368,41 @@ def expected_files(prep, reviewed=False):
             CHARTS_DIR} | ({REVIEW_BRIEF, REVIEW_CONTENT} if reviewed else set())
 
 
+def content_main(description, usage, record, argv=None):
+    """Run a script that records what an agent wrote: it takes --prep and the
+    value on stdin, as `usage` shows, calls record(prep, value) and prints
+    {path}, the file written."""
+    parser = argparse.ArgumentParser(description=description, epilog=usage,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_prep_argument(parser)
+    args = parser.parse_args(argv)
+    value = stdin_json(usage)
+    print(json.dumps({"path": record(args.prep, value)}, ensure_ascii=False))
+
+
+def record_content(prep, name, value, problems, usage, arrange=None):
+    """Write `value`, what a step 6 agent or the review wrote, to the file
+    `name` of the prep `prep`, once problems(value, data), with its
+    data.json, finds none; when `arrange` is given, write arrange(value,
+    data) instead, so a script sets the order no agent judges. Returns the
+    file's path. Exits, writing nothing, with every problem and `usage`."""
+    data = read_prep_file(prep, DATA)
+    if found := problems(value, data):
+        raise SystemExit("; ".join(found) + "\n\n" + usage)
+    return write_prep_file(prep, name, arrange(value, data) if arrange else value)
+
+
+def read_prep_file(prep, name):
+    """The JSON file `name` of the prep folder `prep`."""
+    return read_json(os.path.join(prep_dir(prep), name))
+
+
+def write_prep_file(prep, name, value):
+    """Writes `value` as indented JSON to the file `name` of the prep folder
+    `prep`, through the shared writer; returns the file's path."""
+    return write_run_json(FOLDER_NAME, prep, name, value)
+
+
 def add_prep_argument(parser):
     """Add to `parser` the --prep argument every script of the skill takes:
     the prep's folder, by its name."""
@@ -375,6 +414,20 @@ def report_name(prep):
     """The file name of the prep `prep`'s report, <Person>_Review_Prep.md,
     from its folder's name, <Person>_<YY-MM-DD>."""
     return run_document(prep, REPORT_KIND, "prep", "Person")
+
+
+def prep_dir(prep):
+    """The absolute path of the prep folder `prep` inside the skill's output
+    folder. Exits if `prep` isn't a prep folder name, <Person>_<YY-MM-DD>,
+    would lead outside it or doesn't exist."""
+    return run_folder(FOLDER_NAME, prep, "prep", "Person", "init_prep.py")
+
+
+def previous_dir(prep):
+    """The folder in the system's temporary folder that keeps the prep `prep`
+    as it was before the last change to the finished prep, so the manager can
+    go back to it."""
+    return work_folder(FOLDER_NAME, prep, "previous")
 
 
 def fetched(paths, root=""):
@@ -600,39 +653,6 @@ def _is_item(item, days, dated):
             and (not dated or item.get("date") in days))
 
 
-def prep_dir(prep):
-    """The absolute path of the prep folder `prep` inside the skill's output
-    folder. Exits if `prep` isn't a prep folder name, <Person>_<YY-MM-DD>,
-    would lead outside it or doesn't exist."""
-    return run_folder(FOLDER_NAME, prep, "prep", "Person", "init_prep.py")
-
-
-def previous_dir(prep):
-    """The folder in the system's temporary folder that keeps the prep `prep`
-    as it was before the last change to the finished prep, so the manager can
-    go back to it."""
-    return work_folder(FOLDER_NAME, prep, "previous")
-
-
-def link_commands():
-    """The commands a task reads a linked item with, by the paths the skill
-    pre-approves, as its protocol names them: jira_ticket, which reads a Jira
-    ticket, pull_request, which reads a pull request by its link, and
-    pull_request_number by its repository and number, and extract_saved,
-    which lists what a too large result holds."""
-    return {"jira_ticket": f"{script_command(__file__, 'jira_ticket.py')} --key <key>",
-            "pull_request": "gh pr view <url> --comments",
-            "pull_request_number": "gh pr view <number> --repo <repository> --comments",
-            "extract_saved": library_command(__file__, "extract_saved.py")}
-
-
-def write_prep_file(prep, name, value):
-    """Writes `value` as indented JSON to the file `name` of the prep folder
-    `prep`, through the shared writer; returns the file's path."""
-    path, _ = write_output_json(FOLDER_NAME, f"{prep}/{name}", value)
-    return path
-
-
 def person_problems(person, today):
     """Why `person` isn't a valid person.json on `today`, its sources aside,
     empty when it is: its fields are PERSON_FIELDS, NOTES_END too once set,
@@ -676,23 +696,6 @@ def period_days(person):
     """Every day of the review's period in `person`, a prep's person.json, as
     YYYY-MM-DD."""
     return days_between(person["start"], person["end"])
-
-
-def days_between(start, end):
-    """Every day from `start` to `end`, both as YYYY-MM-DD, in the same form."""
-    return [day.isoformat() for day in days(date.fromisoformat(start), date.fromisoformat(end))]
-
-
-def day_ranges(days):
-    """`days`, as YYYY-MM-DD in order, as the ranges of consecutive days they
-    make, "2026-09-01 to 2026-09-30, 2026-10-04": a single day alone."""
-    runs = []
-    for day in days:
-        if runs and date.fromisoformat(day) - date.fromisoformat(runs[-1][1]) == timedelta(days=1):
-            runs[-1][1] = day
-        else:
-            runs.append([day, day])
-    return ", ".join(first if first == last else f"{first} to {last}" for first, last in runs)
 
 
 def sources_problems(sources, names):
@@ -1273,6 +1276,12 @@ def feedback_points(feedback):
     or the self-reflection as data.json holds it, by its id, part by part;
     none when it is null, as data.json holds one with no points."""
     return {point["id"]: (part, point) for part in SUMMARY_PARTS for point in (feedback[part] if feedback else [])}
+
+
+def summary_text(point):
+    """The text of `point`, a summary's: a context point is a sentence
+    alone."""
+    return point if isinstance(point, str) else point["point"]
 
 
 def point_id(part, number, prefix=""):

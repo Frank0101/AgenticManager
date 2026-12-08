@@ -32,6 +32,14 @@ _SET_EXAMPLE = ("  python3 <lib>/output_file.py --name <folder name> --path '<su
                 '    --set "architecture.current.summary.0=The new first paragraph." --set "title=Search API"')
 
 
+def write_run_json(name, run, file, value):
+    """Writes `value` as json_text() writes it to the file `file` of the
+    run's folder `run` inside the skill's output folder `name`; returns the
+    file's path."""
+    path, _ = write_output_json(name, f"{run}/{file}", value)
+    return path
+
+
 def write_output_json(name, relative, value):
     """(path, temporary): writes `value` as json_text() writes it to
     `relative` inside the skill's output folder `name`, as

@@ -6,19 +6,17 @@ empty table, or one that runs too long, is refused while it is being
 written, not at the end. It is written whole each time, so a correction is
 one more call with every recap.
 """
-import argparse
-import json
-import os
+from common import (EXAMPLE_PREP, OBSERVATIONS_CONTENT, WORDS, content_main, here_document,
+                    observations_content_problems, record_content)
 
-from common import add_prep_argument, OBSERVATIONS_CONTENT, DATA, WORDS, observations_content_problems, prep_dir, read_json, stdin_json, write_prep_file
+EXAMPLE = """\
+{"context": {"recap": "A paragraph.", "self": []},
+ "going_well": {"recap": "A few paragraphs.", "self": ["S-G1"]},
+ "to_improve": {"recap": "A few paragraphs.", "self": []}}"""
 
 INPUT = f"""Input, on stdin: the recaps, such as:
 
-  python3 set_observations.py --prep Jane-Doe_26-11-10 <<'END_OF_INPUT'
-  {{"context": {{"recap": "A paragraph.", "self": []}},
-   "going_well": {{"recap": "A few paragraphs.", "self": ["S-G1"]}},
-   "to_improve": {{"recap": "A few paragraphs.", "self": []}}}}
-  END_OF_INPUT
+{here_document(f"python3 set_observations.py --prep {EXAMPLE_PREP}", EXAMPLE, "  ")}
 
   context      the recap of the context, about {WORDS["context"]} words, naming
                no company value
@@ -36,21 +34,12 @@ def set_observations(prep, value):
     """Write `value`, the recaps, to the prep `prep`'s observations_content.json,
     after checking them against its data.json; returns the file's path.
     Exits, writing nothing, with every problem."""
-    data = read_json(os.path.join(prep_dir(prep), DATA))
-    if problems := observations_content_problems(value, data):
-        raise SystemExit("; ".join(problems) + "\n\n" + INPUT)
-    return write_prep_file(prep, OBSERVATIONS_CONTENT, value)
+    return record_content(prep, OBSERVATIONS_CONTENT, value, observations_content_problems, INPUT)
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(
-        description="Record the recap of each table of observations in the prep's observations_content.json.",
-        epilog=INPUT, formatter_class=argparse.RawDescriptionHelpFormatter)
-    add_prep_argument(parser)
-    args = parser.parse_args(argv)
-    value = stdin_json(INPUT)
-    print(json.dumps({"path": set_observations(
-        args.prep, value)}, ensure_ascii=False))
+    content_main("Record the recap of each table of observations in the prep's observations_content.json.",
+                 INPUT, set_observations, argv)
 
 
 if __name__ == "__main__":

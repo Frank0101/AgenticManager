@@ -10,26 +10,22 @@ in the order given, so a correction is one more call with all of it.
 import argparse
 import json
 
-from common import (add_prep_argument, FEEDBACK_FILES, summary_help, VALUES, company_names, feedback_problems, prep_dir, stdin_json,
-                    write_prep_file)
+from common import (add_prep_argument, EXAMPLE_PREP, here_document, FEEDBACK_FILES, summary_help, VALUES, company_names,
+                    feedback_problems, prep_dir, stdin_json, write_prep_file)
 
 # What each kind is of, as the manager gives it.
 KINDS = {"manager": "the current manager feedback on the person",
          "other": "the other feedback given in the period",
          "previous": "the previous feedback, usually the previous official feedback",
          "self": "the person's self-reflection on the period"}
-INPUT = """\
-the text summarised in its parts, such as:
+EXAMPLE = """\
+{
+  "going_well": [{"point": "Jane has led the billing migration well since May", "values": ["Ownership"]}],
+  "to_improve": [{"point": "Jane could share progress with the wider team more often", "values": ["Teamwork"]}],
+  "context": ["Jane came back from a long leave in May"]
+}"""
 
-  python3 set_summary.py --prep Jane-Doe_26-11-10 --of other <<'END_OF_INPUT'
-  {
-    "going_well": [{"point": "Jane has led the billing migration well since May", "values": ["Ownership"]}],
-    "to_improve": [{"point": "Jane could share progress with the wider team more often", "values": ["Teamwork"]}],
-    "context": ["Jane came back from a long leave in May"]
-  }
-  END_OF_INPUT
-
-""" + summary_help(None, "rules.py prints them") + """
+INPUT = summary_help(None, "rules.py prints them") + """
 
 Each part is a list of points, [] when the text says nothing of it, all three
 when it says nothing of the person or isn't there yet.
@@ -49,7 +45,9 @@ def set_summary(prep, kind, value):
 
 def input_help(kind):
     """What to send on stdin for the kind `kind`, with a command to copy."""
-    return f"Input, on stdin, for --of {kind}: {INPUT}"
+    command = here_document(
+        f"python3 set_summary.py --prep {EXAMPLE_PREP} --of {kind}", EXAMPLE, "  ")
+    return f"Input, on stdin, for --of {kind}: the text summarised in its parts, such as:\n\n{command}\n\n{INPUT}"
 
 
 def main(argv=None):

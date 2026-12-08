@@ -15,8 +15,11 @@ import os
 import statistics
 from collections import Counter
 
-from common import (newest, add_prep_argument, VALUES, company_setting, BINS_PER_DECADE, calendar_week, calendar_weeks, latest_day, newest_key, DATA, FOCUS_SHARE, MAX_GROUPS, OBSERVATION_HEADINGS, SUMMARY_FILES, SUMMARY_PARTS, VALUED_PARTS, PREVIOUS_ID, SELF_ID, point_id, project_of, PERSON, WORK_LISTS, epic_of, jira_search_url, pull_search_url, period_days, prep_dir, raw_work_problems,
-                    is_sub_task, read_json, read_raw_work, work_items, write_prep_file)
+from common import (summary_text, newest, add_prep_argument, VALUES, company_setting, BINS_PER_DECADE, calendar_week, calendar_weeks,
+                    latest_day, DATA, FOCUS_SHARE, MAX_GROUPS, OBSERVATION_HEADINGS, SUMMARY_FILES, SUMMARY_PARTS,
+                    VALUED_PARTS, PREVIOUS_ID, SELF_ID, point_id, project_of, PERSON, WORK_LISTS, epic_of,
+                    jira_search_url, pull_search_url, period_days, prep_dir, raw_work_problems, is_sub_task,
+                    read_raw_work, work_items, write_prep_file, read_prep_file)
 
 # The searches data.json links to, by what they find: each list's, and the
 # resolved issues that are estimated, whose points are summed.
@@ -30,7 +33,7 @@ def build_data(prep):
     self-reflection, the notes and Slack; returns its path. Exits, writing
     nothing, when a raw file is missing or breaks a rule, or a summary is
     missing."""
-    person = read_json(os.path.join(prep_dir(prep), PERSON))
+    person = read_prep_file(prep, PERSON)
     raws = read_raw_work(prep)
     if problems := raws_problems(raws, period_days(person)):
         raise SystemExit("; ".join(problems))
@@ -45,7 +48,7 @@ def read_summaries(prep):
     """The summaries recorded for the prep `prep`, by SUMMARY_FILES' names,
     each None while it is missing."""
     folder = prep_dir(prep)
-    return {name: read_json(os.path.join(folder, file)) if os.path.exists(os.path.join(folder, file)) else None
+    return {name: read_prep_file(prep, file) if os.path.exists(os.path.join(folder, file)) else None
             for name, file in SUMMARY_FILES.items()}
 
 
@@ -148,12 +151,6 @@ def feedback_parts(summary, prefix):
         return None
     return {part: numbered([point_text(point, part) for point in summary[part]], part, prefix)
             for part in SUMMARY_PARTS}
-
-
-def summary_text(point):
-    """The text of `point`, a summary's: a context point is a sentence
-    alone."""
-    return point if isinstance(point, str) else point["point"]
 
 
 # The facts.

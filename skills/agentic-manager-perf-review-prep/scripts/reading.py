@@ -14,11 +14,12 @@ import os
 from dataclasses import dataclass
 from typing import Callable
 
-from common import (add_prep_argument, here_document, newest, FOLDER_NAME, DESCRIPTION_WORDS, MAX_DESCRIPTION_WORDS, PERSON, PROTOCOL, POINT_LIMITS, RAW_DIR, summary_help,
-                    SUMMARY_PARTS, VALUES, WEB_LINK, clear_folder, company_names, company_setting, days_between,
-                    fill_protocol, is_point, json_text, latest_day, link_commands, newest_key, period_days, point_fields,
-                    point_shape, prep_dir, read_json, script_command, stdin_json, submit_section, summary_problems,
-                    task_line, word_count, work_folder, write_prep_file, write_task_file)
+from common import (add_prep_argument, here_document, EXAMPLE_PREP, newest, FOLDER_NAME, DESCRIPTION_WORDS,
+                    MAX_DESCRIPTION_WORDS, PERSON, PROTOCOL, POINT_LIMITS, RAW_DIR, summary_help, SUMMARY_PARTS, VALUES,
+                    WEB_LINK, clear_folder, company_names, company_setting, days_between, fill_protocol, is_point,
+                    json_text, latest_day, library_command, newest_key, period_days, point_fields, point_shape,
+                    prep_dir, read_json, script_command, stdin_json, submit_section, summary_problems, task_line,
+                    word_count, work_folder, write_prep_file, write_task_file, read_prep_file)
 
 ANSWER = "answer.json"
 CITES_HELP = ("  cites       the numbers of what the point rests on, {what}, at least one, each once: the script "
@@ -153,7 +154,7 @@ def submit(source, prep, answer, task=None):
         raise SystemExit("; ".join(problems) + "\n\n" +
                          input_help(source, task))
     write_work_file(answer_path(source, prep, task), answer)
-    result = {"task": task, "items": len(answer["items"])}
+    result = {"task": task}
     if all(answered(source, prep, name) for name in parts):
         answers = [read_json(answer_path(source, prep, name))
                    for name in parts]
@@ -172,7 +173,7 @@ def submit_judge(source, prep, answer):
     """Check the judge's answer, the summary's parts, each point citing the
     items listed, and write it, each cite turned into its evidence, in
     order(); returns its path."""
-    days = source.days(read_json(os.path.join(prep_dir(prep), PERSON)))
+    days = source.days(read_prep_file(prep, PERSON))
     items = load_items(source, prep)
     if problems := answer_problems(source, answer, items, days):
         raise SystemExit("; ".join(problems) + "\n\n" + input_help(source))
@@ -184,7 +185,7 @@ def input_help(source, task=None):
     a command to copy, in a quoted here-document: a part's, when `task` names
     one, else the judge's, and, with no task, a part's after it."""
     def shown(shape, command):
-        return here_document(f"python3 {source.script} submit --prep Jane-Doe_26-11-10{command}", shape, "  ")
+        return here_document(f"python3 {source.script} submit --prep {EXAMPLE_PREP}{command}", shape, "  ")
     judge = (f"Input, on stdin, for the {source.what}:\n\n{shown(source.answer_shape, '')}\n\n"
              f"{summary_help('cites', 'the task lists them')}\n"
              + CITES_HELP.format(what=source.cites)
@@ -222,7 +223,7 @@ def write_judge(source, prep, content):
 
 def person_section(prep):
     """The person the prep is for, for a task."""
-    return f"## The person\n\n{read_json(os.path.join(prep_dir(prep), PERSON))['person']}"
+    return f"## The person\n\n{read_prep_file(prep, PERSON)['person']}"
 
 
 def values_section():
@@ -397,6 +398,18 @@ def read_protocol(name, terms=None):
     that read a linked item by the paths the skill pre-approves."""
     return fill_protocol(PROTOCOL, name, {**POINT_LIMITS, "description_words": DESCRIPTION_WORDS, **(terms or {}),
                                           **link_commands()})
+
+
+def link_commands():
+    """The commands a task reads a linked item with, by the paths the skill
+    pre-approves, as its protocol names them: jira_ticket, which reads a Jira
+    ticket, pull_request, which reads a pull request by its link, and
+    pull_request_number by its repository and number, and extract_saved,
+    which lists what a too large result holds."""
+    return {"jira_ticket": f"{script_command(__file__, 'jira_ticket.py')} --key <key>",
+            "pull_request": "gh pr view <url> --comments",
+            "pull_request_number": "gh pr view <number> --repo <repository> --comments",
+            "extract_saved": library_command(__file__, "extract_saved.py")}
 
 
 def call(source):

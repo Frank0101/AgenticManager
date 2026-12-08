@@ -34,6 +34,21 @@ class PeriodTest(unittest.TestCase):
                          [date(2026, 2, 27), date(2026, 2, 28), date(2026, 3, 1)])
         self.assertEqual(period.days(date(2026, 3, 1), date(2026, 2, 27)), [])
 
+    def test_day_ranges(self):
+        # Consecutive days make one range, a day alone stays alone, and the
+        # ranges are named in order.
+        cases = [([], ""), (["2026-09-01"], "2026-09-01"), (["2026-09-01", "2026-09-02"], "2026-09-01 to 2026-09-02"),
+                 (["2026-08-31", "2026-09-01", "2026-09-02", "2026-09-05", "2026-10-01", "2026-10-02"],
+                  "2026-08-31 to 2026-09-02, 2026-09-05, 2026-10-01 to 2026-10-02")]
+        for days, expected in cases:
+            with self.subTest(days):
+                self.assertEqual(period.day_ranges(days), expected)
+
+    def test_days_between(self):
+        # Every day from the first to the last, both included, as YYYY-MM-DD.
+        self.assertEqual(period.days_between("2026-08-30", "2026-09-01"),
+                         ["2026-08-30", "2026-08-31", "2026-09-01"])
+
     def test_last_months(self):
         # It ends today and starts the same day N months back, or that month's
         # last day when it is shorter.
